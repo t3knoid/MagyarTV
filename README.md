@@ -102,7 +102,7 @@ See [docs/clients.md](docs/clients.md) for step-by-step setup.
 
 ## Status
 
-Version 0.2 is a full rewrite. The program guide for the MTVA channels comes from mediaklikk.hu and is tested against a real captured response. The mediaklikk stream extractor is tested against real player pages for every MTVA channel (captured Dec 2026). The Hatoscsatorna extractor is still tested only against a reconstructed sample page. The roadmap is tracked in [GitHub issues](https://github.com/t3knoid/MagyarTV/issues).
+Version 0.2 is a full rewrite. The program guide for the MTVA channels comes from mediaklikk.hu and is tested against a real captured response. The mediaklikk stream extractor is tested against real player pages for every MTVA channel (captured Dec 2026). The roadmap is tracked in [GitHub issues](https://github.com/t3knoid/MagyarTV/issues).
 
 ## Channels
 
@@ -115,6 +115,5 @@ Version 0.2 is a full rewrite. The program guide for the MTVA channels comes fro
 | 6 | Duna | mediaklikk | mediaklikk | |
 | 7 | Duna World | mediaklikk | mediaklikk | |
 | 8 | City TV | direct | XMLTV feed (optional) | |
-| 9 | Hatoscsatorna | html_video | XMLTV feed (optional) | |
 
 Add or change channels in [`channels.yaml`](channels.yaml).

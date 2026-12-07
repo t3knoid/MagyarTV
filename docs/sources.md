@@ -6,7 +6,7 @@ A *source* turns a channel from `channels.yaml` into a playable HLS URL plus any
 | --- | --- | --- |
 | `mediaklikk` | M1, M2, M4, M5, Duna, Duna World | Fetches `player.mediaklikk.hu/playernew/player.php?video=<video>` with Referer `https://player.mediaklikk.hu/`, then finds the `"file": "...m3u8"` entry (currently in `var playData = [...]`; earlier in a JW Player setup). Falls back to any quoted `.m3u8` URL (the 2018-era page layout). Unescapes `\/` and adds `https:` to `//host/...` URLs. |
 | `direct` | City TV | Returns the configured `url` as is. |
-| `html_video` | Hatoscsatorna | Fetches `page` and returns the first `<video src>` or `<source src>` pointing at `.m3u8`, `.mp4` or `.ts`. |
+| `html_video` | none at the moment | Fetches `page` and returns the first `<video src>` or `<source src>` pointing at `.m3u8`, `.mp4` or `.ts`. |
 
 ## When a channel breaks
 

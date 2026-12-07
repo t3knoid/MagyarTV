@@ -22,4 +22,4 @@ Tests use the newest file per channel, so delete the old month's files after che
 
 ## Reconstructed samples
 
-`mediaklikk_player_jw.html`, `mediaklikk_player_2018.html` and `hatoscsatorna_livetv.html` are **reconstructed samples**, not live captures: the shape follows what the pages used to look like (a JW Player `"file"` entry and the older `index.m3u8` script line). They keep the extractor's fallbacks covered. When a source page changes, save the real page here, add a test case, then update the extractor.
+`mediaklikk_player_jw.html` and `mediaklikk_player_2018.html` are **reconstructed samples**, not live captures: the shape follows what the mediaklikk pages used to look like (a JW Player `"file"` entry and the older `index.m3u8` script line). They keep the extractor's fallbacks covered. `html_video_sample.html` is a minimal made-up page for the generic `html_video` source. When a source page changes, save the real page here, add a test case, then update the extractor.

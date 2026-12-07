@@ -65,10 +65,4 @@ channels:
     name: City TV
     number: 8
     source: direct
-    url: https://citytv.hu/media/live/stream.m3u8
-
-  - id: hatoscsatorna
-    name: Hatoscsatorna
-    number: 9
-    source: html_video
-    page: http://www.hatoscsatorna.hu/livetv.php
+    url: https://citytv.hu/playlist.m3u8  # the player on https://citytv.hu/ uses this (Dec 2026)

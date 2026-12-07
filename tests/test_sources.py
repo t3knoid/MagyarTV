@@ -81,9 +81,9 @@ def test_mediaklikk_no_stream():
 
 
 def test_html_video_source_tag():
-    page = "http://www.hatoscsatorna.hu/livetv.php"
-    url = extract_video_src(fixture_text("hatoscsatorna_livetv.html"), page)
-    assert url == "http://87.229.77.131:8081/Hatoscsatorna/livestream/playlist.m3u8"
+    page = "https://example.hu/livetv.php"
+    url = extract_video_src(fixture_text("html_video_sample.html"), page)
+    assert url == "http://203.0.113.10:8081/live/playlist.m3u8"
 
 
 def test_html_video_relative_src():

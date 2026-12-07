@@ -1,4 +1,4 @@
-"""Pages with a plain HTML5 ``<video><source src=...>`` tag (e.g. Hatoscsatorna)."""
+"""Pages with a plain HTML5 ``<video><source src=...>`` tag."""
 
 from __future__ import annotations
 

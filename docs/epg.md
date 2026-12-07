@@ -54,7 +54,7 @@ magyartv guide           # fetch once, print program count and what's on now per
 
 ## 2. External XMLTV feeds (for other channels)
 
-City TV, Hatoscsatorna and anything else without a native scraper can take their guide from an XMLTV file:
+City TV and anything else without a native scraper can take their guide from an XMLTV file:
 
 1. Find a feed. For example, run the [iptv-org/epg](https://github.com/iptv-org/epg) grabber on the homelab for `musor.tv` or `port.hu`, which both cover Hungarian channels.
 2. Find each channel's `<channel id="…">` in the feed and set it as `epg_id` in `channels.yaml`.
