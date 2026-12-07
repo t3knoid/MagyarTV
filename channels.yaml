@@ -8,6 +8,7 @@
 #   logo      file under web/static/icons/channels/, or an http(s):// image URL (optional)
 #   group     category for the UI filter and the playlist's group-title, e.g. News;
 #             a list for several: [Culture, Education] (optional)
+#   hd        true/false to set the HD tag yourself; normally detected (optional)
 #   guide     native guide scraper: {source: mediaklikk, id: <mediaklikk guide id>}
 #   epg_id    channel id in an external XMLTV feed (optional, see docs/epg.md); only
 #             needed for channels without a native guide
@@ -324,9 +325,8 @@ channels:
   - id: kapostv
     name: Kapos TV
     number: 39
-    group: Local
     source: direct
-    url: https://cloudfront63.lexanetwork.com:1344/relay01/livestream004.sdp/playlist.m3u8
+    url: https://cloudfront44.lexanetwork.com:1344/relay01/broadcast004.sdp/playlist.m3u8
     logo: https://i.imgur.com/ZMrj2C5.png
 
   - id: karcagtv
@@ -666,3 +666,61 @@ channels:
     source: direct
     url: https://cloudfront44.lexanetwork.com:1344/freerelay/zuglotv.sdp/playlist.m3u8
     logo: https://i.imgur.com/wPqCtwR.png
+
+  - id: nytvlivewatchhungarytvchannel
+    name: Nyíregyházi Televízió
+    number: 80
+    source: direct
+    url: https://nytvlive.hu/nytv/playlist.m3u8
+    logo: https://nyiregyhazitv.hu/writable/cdn/settings/logo_dark_1.jpg
+
+  - id: gyongyositvlivewatchhungarytvchannel
+    name: Gyongyosi TV
+    number: 81
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay44_1/HDE043.sdp/playlist.m3u8
+    logo: https://i.imgur.com/RHgaPCk.png
+
+  - id: rtlgoldlivewatchhungarytvchannel
+    name: RTL Gold
+    number: 82
+    source: direct
+    url: https://budapest-cache-1.antik.sk/live/test_film_plus_2_hungary_1200_atk/playlist.m3u8
+
+  - id: galaxy4livewatchhungarytvchannel
+    name: Galaxy4
+    number: 83
+    source: direct
+    url: https://budapest-cache-1.antik.sk/live/test_galaxy_4_atk_1200/playlist.m3u8
+  
+  - id: fehervartvlivewatchhungarytvchannel
+    name: Fehervar TV
+    number: 84
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay44_1/HDE046.sdp/playlist.m3u8
+    logo: https://www.fehervartv.hu/img/ms-icon-310x310.png
+
+  - id: gytvlivewatchhungarytvchannel
+    name: GYTV
+    number: 85
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay44_1/HDE043.sdp/playlist.m3u8?key=uC34M
+    logo: https://i.imgur.com/RHgaPCk.png
+
+  - id: amchd
+    name: AMC HD
+    number: 86
+    source: direct
+    url: http://141.94.193.53/AMC_HD/index.m3u8
+
+  - id: dancetelevisionone
+    name: Dance TV
+    number: 87
+    source: direct
+    url: https://m1b2.worldcast.tv/dancetelevisionone/2/dancetelevisionone.m3u8
+
+  - id: smilmkogyplen
+    name: Parlamenti közvetítés
+    number: 88
+    source: direct
+    url: https://plenaris.parlament.hu:446/edgelive/smil:mkogyplen.smil/playlist.m3u8
