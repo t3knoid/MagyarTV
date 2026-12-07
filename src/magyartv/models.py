@@ -20,6 +20,7 @@ class Channel:
     guide_id: str | None = None  # that scraper's id for the channel
     enabled: bool = True
     geo_note: str | None = None
+    hd: bool | None = None  # override HD detection; None = detect from the stream
     groups: tuple[str, ...] = ()  # categories, e.g. ("News",); M3U group-title and UI filters
 
 

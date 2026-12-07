@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from ..channels import ChannelConfigError
 from ..epg import xmltv
+from ..hls import HD_HEIGHT
 from ..playlist import render_m3u
 from ..sources import SourceError
 from .deps import absolute, logo_url, require_auth, state
@@ -32,12 +33,16 @@ async def list_channels(request: Request) -> list[dict]:
     out = []
     for ch in st.registry.all():
         progs = guide.get(ch.id, [])
+        height = st.health.height(ch.id)
+        hd = ch.hd if ch.hd is not None else (height >= HD_HEIGHT if height else None)
         out.append(
             {
                 "id": ch.id,
                 "name": ch.name,
                 "number": ch.number,
                 "groups": list(ch.groups),
+                "hd": hd,
+                "height": height,
                 "logo": logo_url(request, ch),
                 "stream": absolute(request, f"/stream/{ch.id}/index.m3u8"),
                 "now": _prog(progs[0] if progs else None),

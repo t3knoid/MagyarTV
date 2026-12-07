@@ -13,7 +13,8 @@ Open `http://SERVER/`. If a token is set, enter it once.
 
 - **iPhone/iPad:** Safari → Share → *Add to Home Screen*. Plays with the native player, and AirPlay works from the player controls.
 - **Android:** Chrome → menu → *Install app*.
-- **Availability:** the dot on each tile is green when the stream answered at the last check (every 10 minutes), red when it didn't (hover for the reason), grey before the first check. Red channels are dimmed; clicking one re-checks it and only plays it if it's back.
+- **Availability:** the dot on each tile is green when the stream answered at the last check (every 10 minutes), red when it didn't (hover for the reason), grey before the first check. Red channels are dimmed; clicking one re-checks it and only plays it if it's back. The *Available only* button above the grid hides the red ones (grey, not yet checked, stay visible); it works together with the categories, the browser remembers it, and hidden channels come back within a minute of turning green.
+- **HD:** channels of 720p or more get an *HD* tag on the tile and in the player. Streams that don't state their resolution get it once you've watched them in that browser.
 - **Categories:** if channels have a `group` in `channels.yaml`, buttons above the grid filter by category, and channel up/down stays inside it.
 - **TV browser / keyboard:** arrow keys move between channels, Enter plays, Back/Esc returns. While watching, Up/Down (after the overlay hides) or Channel +/− switch channels, and F toggles full screen.
 

@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse, StreamingResponse
 from starlette.background import BackgroundTask
 
+from ..health import playlist_problem
 from ..hls import decode_url, rewrite_playlist
 from ..resolver import UnknownChannel
 from ..segcache import TooLarge, UpstreamError
@@ -55,11 +56,11 @@ async def _proxy_playlist(request: Request, channel_id: str, url: str, headers: 
     if r.status_code in (401, 403, 404, 410):
         # Signed upstream URLs expire; drop the cache so the next request re-resolves.
         st.resolver.invalidate(channel_id)
-    st.health.record(
-        channel_id, r.is_success, None if r.is_success else f"upstream returned {r.status_code}"
-    )
+    problem = playlist_problem(r.text) if r.is_success else f"upstream returned {r.status_code}"
+    st.health.record(channel_id, problem is None, problem)
     if not r.is_success:
         raise HTTPException(502, f"upstream returned {r.status_code}")
+    st.health.note_playlist(channel_id, r.text)
     if "#EXTINF" in r.text:  # a media playlist: read its new segments ahead of the player
         st.segments.watch(channel_id, url, headers, r.text, str(r.url))
     body = rewrite_playlist(

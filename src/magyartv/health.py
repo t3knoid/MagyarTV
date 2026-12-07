@@ -18,6 +18,7 @@ from datetime import UTC, datetime
 import httpx
 
 from .channels import ChannelRegistry
+from .hls import max_height
 from .resolver import Resolver, UnknownChannel
 from .sources import SourceError
 
@@ -41,6 +42,19 @@ class Health:
 UNKNOWN = {"status": "unknown", "detail": None, "checked_at": None}
 
 
+def playlist_problem(text: str) -> str | None:
+    """Why a playlist can't be played, or None if it looks playable.
+
+    A playable playlist lists qualities (master) or segments (media). Some servers keep
+    answering with a bare ``#EXTM3U`` header when the channel is off air or gone.
+    """
+    if "#EXTM3U" not in text[:1024]:
+        return "not an HLS playlist"
+    if "#EXT-X-STREAM-INF" not in text and "#EXTINF" not in text:
+        return "empty playlist (no qualities or segments)"
+    return None
+
+
 class HealthChecker:
     def __init__(
         self,
@@ -57,6 +71,7 @@ class HealthChecker:
         self.timeout = timeout
         self._sem = asyncio.Semaphore(concurrency)
         self._status: dict[str, Health] = {}
+        self._height: dict[str, int] = {}  # best picture height a master playlist listed
         self.last_round: datetime | None = None
 
     def get(self, channel_id: str) -> dict:
@@ -84,6 +99,15 @@ class HealthChecker:
 
     def forget(self, channel_id: str) -> None:
         self._status.pop(channel_id, None)
+        self._height.pop(channel_id, None)
+
+    def height(self, channel_id: str) -> int | None:
+        return self._height.get(channel_id)
+
+    def note_playlist(self, channel_id: str, text: str) -> None:
+        """Remember the best resolution a channel's master playlist offers."""
+        if (h := max_height(text)) is not None:
+            self._height[channel_id] = h
 
     async def check(self, channel_id: str) -> dict:
         """Check one channel now and return its status."""
@@ -112,8 +136,9 @@ class HealthChecker:
             self.resolver.invalidate(channel_id)  # maybe just an expired URL; re-resolve next time
         if not r.is_success:
             return False, f"upstream returned {r.status_code}"
-        if "#EXTM3U" not in r.text[:1024]:
-            return False, "not an HLS playlist"
+        if problem := playlist_problem(r.text):
+            return False, problem
+        self.note_playlist(channel_id, r.text)
         log.debug("%s ok in %.0f ms", channel_id, (time.monotonic() - start) * 1000)
         return True, None
 

@@ -8,6 +8,7 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const STRINGS = {
   hu: {
     channels: "Csatornák", all: "Mind", other: "Egyéb",
+    onlyUp: "Csak elérhetők", noneShown: "Nincs megjeleníthető csatorna.",
     up: "Elérhető", down: "Nem elérhető", unknown: "Még nincs ellenőrizve", checking: "Ellenőrzés…", recordings: "Felvételek", newRecording: "Új felvétel",
     channel: "Csatorna", title: "Cím", once: "Egyszeri", repeat: "Ismétlődő", start: "Kezdés",
     days: "Napok", durationMin: "Hossz (perc)", schedule: "Ütemezés", schedules: "Ütemezések",
@@ -21,6 +22,7 @@ const STRINGS = {
   },
   en: {
     channels: "Channels", all: "All", other: "Other",
+    onlyUp: "Available only", noneShown: "No channels to show.",
     up: "Available", down: "Unavailable", unknown: "Not checked yet", checking: "Checking…", recordings: "Recordings", newRecording: "New recording",
     channel: "Channel", title: "Title", once: "Once", repeat: "Repeating", start: "Start",
     days: "Days", durationMin: "Length (min)", schedule: "Schedule", schedules: "Schedules",
@@ -82,6 +84,27 @@ let current = -1; // index into channels while playing
 let shown = []; // indexes into channels of the tiles in the grid (the selected category)
 let group = ""; // selected category; "" = all
 try { group = localStorage.getItem("magyartv.group") || ""; } catch {}
+let onlyUp = false; // hide channels whose last check failed
+try { onlyUp = localStorage.getItem("magyartv.onlyUp") === "1"; } catch {}
+
+// ---------------------------------------------------------------------------- HD
+// The server reads the resolution from the stream's playlist when it lists one (and
+// channels.yaml can force hd: true/false). Many streams don't say, so the player also
+// remembers the tallest picture it has actually played per channel.
+const HD_HEIGHT = 720;
+let seenHeights = {};
+try { seenHeights = JSON.parse(localStorage.getItem("magyartv.heights") || "{}"); } catch {}
+
+function hdInfo(ch) {
+  const h = Math.max(ch.height || 0, seenHeights[ch.id] || 0);
+  return { hd: ch.hd ?? h >= HD_HEIGHT, h };
+}
+
+function showHd(el, ch) {
+  const { hd, h } = hdInfo(ch);
+  el.hidden = !hd;
+  el.title = h ? `${h}p` : "";
+}
 let hls = null;
 let retryTimer = null;
 
@@ -108,7 +131,7 @@ function tile(ch, i) {
   b.dataset.index = i;
   b.innerHTML = `
     <div class="logo">${ch.logo ? `<img alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="fallback"></span>`}</div>
-    <div class="name"><span class="dot"></span><span class="num"></span><span class="label"></span></div>
+    <div class="name"><span class="dot"></span><span class="num"></span><span class="label"></span><span class="hd" hidden>HD</span></div>
     <div class="now"></div><div class="bar"><i></i></div><div class="next"></div>
     <div class="err"></div>`;
   const nameInstead = (img) => {
@@ -124,6 +147,7 @@ function tile(ch, i) {
   } else $(".fallback", b).textContent = ch.name;
   $(".num", b).textContent = ch.number;
   $(".label", b).textContent = ch.name;
+  showHd($(".hd", b), ch);
   $(".now", b).textContent = ch.now ? `${fmtTime(ch.now.start)} ${ch.now.title}` : t("noGuide");
   $(".bar i", b).style.width = `${progress(ch.now)}%`;
   $(".next", b).textContent = ch.next ? `${t("next")}: ${fmtTime(ch.next.start)} ${ch.next.title}` : "";
@@ -149,22 +173,37 @@ function groupNames() {
   return names;
 }
 
+// The bar holds the category buttons (when channels have groups) and the
+// "Available only" toggle, which hides channels whose last check failed.
 function renderGroups() {
   const names = groupNames();
   if (group && !names.includes(group)) group = "";
   const bar = $("#groups");
-  const focused = bar.contains(document.activeElement) ? document.activeElement.dataset.group : null;
-  bar.hidden = !names.length;
-  bar.replaceChildren(...["", ...names].map((g) => {
+  const focused = bar.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+  const chips = (names.length ? ["", ...names] : []).map((g) => {
     const b = document.createElement("button");
     b.className = "chip focusable";
     b.dataset.group = g;
+    b.dataset.key = `g:${g}`;
     b.textContent = g === "" ? t("all") : g === OTHER ? t("other") : g;
     b.setAttribute("aria-pressed", String(g === group));
     b.addEventListener("click", () => selectGroup(g));
     return b;
-  }));
-  if (focused != null) $$(".chip", bar).find((b) => b.dataset.group === focused)?.focus();
+  });
+  const toggle = document.createElement("button");
+  toggle.className = "chip toggle focusable";
+  toggle.dataset.key = "only-up";
+  toggle.textContent = t("onlyUp");
+  toggle.setAttribute("aria-pressed", String(onlyUp));
+  toggle.addEventListener("click", () => {
+    onlyUp = !onlyUp;
+    try { localStorage.setItem("magyartv.onlyUp", onlyUp ? "1" : "0"); } catch {}
+    toggle.setAttribute("aria-pressed", String(onlyUp));
+    renderGrid();
+  });
+  bar.hidden = false;
+  bar.replaceChildren(...chips, toggle);
+  if (focused != null) $$(".chip", bar).find((b) => b.dataset.key === focused)?.focus();
 }
 
 function selectGroup(g) {
@@ -175,8 +214,10 @@ function selectGroup(g) {
 }
 
 function renderGrid() {
-  shown = channels.map((_, i) => i).filter((i) => inGroup(channels[i], group));
+  const visible = (ch) => inGroup(ch, group) && !(onlyUp && ch.health?.status === "down");
+  shown = channels.map((_, i) => i).filter((i) => visible(channels[i]));
   $("#grid").replaceChildren(...shown.map((i) => tile(channels[i], i)));
+  if (channels.length) $("#grid-status").textContent = shown.length ? "" : t("noneShown");
 }
 
 async function loadChannels() {
@@ -217,6 +258,7 @@ function updateOsd() {
   if (ch.logo) logo.src = ch.logo;
   else logo.removeAttribute("src");
   $("#osd-name").textContent = `${ch.number}  ${ch.name}`;
+  showHd($("#osd-hd"), ch);
   $("#osd-now").textContent = ch.now ? `${fmtTime(ch.now.start)}–${fmtTime(ch.now.stop)}  ${ch.now.title}` : "";
   $("#osd-next").textContent = ch.next ? `${t("next")}: ${fmtTime(ch.next.start)} ${ch.next.title}` : "";
   if ("mediaSession" in navigator) {
@@ -305,6 +347,17 @@ function scheduleRetry() {
   }, 4000);
 }
 video.addEventListener("error", scheduleRetry);
+// Fires when the picture size is known or changes (adaptive streams start small).
+video.addEventListener("resize", () => {
+  const ch = channels[current];
+  const h = video.videoHeight;
+  if (!ch || !h || h <= (seenHeights[ch.id] || 0)) return;
+  seenHeights[ch.id] = h;
+  try { localStorage.setItem("magyartv.heights", JSON.stringify(seenHeights)); } catch {}
+  showHd($("#osd-hd"), ch);
+  const badge = $(`.tile[data-index="${current}"] .hd`);
+  if (badge) showHd(badge, ch);
+});
 video.addEventListener("playing", () => ($("#player-error").textContent = ""));
 
 function closePlayer() {

@@ -51,6 +51,22 @@ def best_variant(variants: list[Variant]) -> Variant | None:
     return max(variants, key=lambda v: v.bandwidth, default=None)
 
 
+HD_HEIGHT = 720  # 720p and up counts as HD
+
+
+def max_height(text: str) -> int | None:
+    """Picture height of the best variant a master playlist lists, from RESOLUTION=WxH.
+
+    None for a media playlist or when no variant gives a resolution.
+    """
+    heights = []
+    for v in parse_variants(text, ""):
+        w, _, h = (v.resolution or "").lower().partition("x")
+        if w.isdigit() and h.isdigit():
+            heights.append(int(h))
+    return max(heights, default=None)
+
+
 # --- signing -------------------------------------------------------------------------------
 
 

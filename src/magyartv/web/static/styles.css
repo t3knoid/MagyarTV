@@ -51,6 +51,9 @@ main { padding: 0 var(--gap) var(--gap); }
 }
 .chip[aria-pressed="true"] { background: var(--panel-2); color: var(--text); border-color: var(--accent); }
 .chip:hover, .chip:focus-visible { border-color: var(--focus); color: var(--text); }
+.chip.toggle { margin-left: auto; }
+.chip.toggle[aria-pressed="true"] { border-color: var(--accent-2); }
+.chip.toggle[aria-pressed="true"]::before { content: "✓ "; }
 
 .grid {
   list-style: none; margin: 0; padding: 0;
@@ -117,7 +120,15 @@ main { padding: 0 var(--gap) var(--gap); }
 .osd > * { pointer-events: auto; }
 .osd-top { display: flex; gap: 14px; align-items: center; }
 .osd-top img { height: 48px; }
+.osd-title { display: flex; align-items: center; gap: .6em; }
 .osd-name { font-size: 1.3em; font-weight: 700; }
+.hd {
+  flex: none; align-self: center;
+  font-size: .7rem; font-weight: 800; letter-spacing: .04em; line-height: 1;
+  padding: 3px 5px; border-radius: 4px;
+  color: var(--bg); background: var(--text);
+}
+.osd-title .hd { font-size: .85rem; }
 .osd-now { font-size: 1em; }
 .osd-next { font-size: .85em; color: var(--muted); }
 /* Sits above the browser's native video controls. */

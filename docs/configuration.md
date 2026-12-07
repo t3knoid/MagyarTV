@@ -66,6 +66,7 @@ channels:
     video: mtv1live     # option for that source
     logo: m1.png        # file in src/magyartv/web/static/icons/channels/, or an image URL
     group: News         # category; a list for several: [Culture, Education]
+    hd: true            # force the HD tag on or off; normally detected
     guide: { source: mediaklikk, id: 1 }   # native guide scraper (see epg.md)
     epg_id: M1.hu       # or: channel id in an external XMLTV feed
     enabled: true       # false hides it without deleting
@@ -93,6 +94,13 @@ Anything else (a path with `/`, another URL scheme) is rejected when the file lo
 - The playlist sends it as `group-title` (several joined with `;`), so TiviMate, Kodi and the like show the same categories. Channels without a group get `group-title="Magyar"`.
 
 The buttons only appear once at least one channel has a group.
+
+**HD tag.** The web player shows an *HD* tag on the tile and in the player for channels of 720p or more. It's detected, so you normally don't set anything:
+
+1. The server reads the best `RESOLUTION` the stream's playlist lists, each time it checks the stream ([stream availability](architecture.md#stream-availability)) and whenever someone watches through the proxy.
+2. Many streams don't list one (a single-quality playlist, or variants without `RESOLUTION`). For those, the browser notes the picture height it actually plays and remembers it per channel, so the tag appears once you've watched the channel in that browser.
+
+Set `hd: true` or `hd: false` on a channel to override both.
 
 `magyartv discover <page or stream URL> --add` tests a stream and appends its entry for you; see [sources.md](sources.md#adding-a-channel-with-magyartv-discover).
 

@@ -22,7 +22,7 @@ Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream fail
 
 ```json
 [{
-  "id": "m1", "name": "M1", "number": 1, "groups": ["News"],
+  "id": "m1", "name": "M1", "number": 1, "groups": ["News"], "hd": true, "height": 1080,
   "logo": "http://host/static/icons/channels/m1.png",
   "stream": "http://host/stream/m1/index.m3u8",
   "now":  {"title": "Híradó", "start": "2026-12-07T18:00:00+00:00", "stop": "…", "description": null, "category": null},
@@ -33,7 +33,7 @@ Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream fail
 }]
 ```
 
-`groups` is the channel's `group` from `channels.yaml` as a list (empty when it has none). `logo` is `null` when the channel has none, and is the URL from `channels.yaml` unchanged when that's an image URL rather than a bundled file.
+`groups` is the channel's `group` from `channels.yaml` as a list (empty when it has none). `height` is the best picture height the stream's master playlist lists (`null` until checked, or when it doesn't say); `hd` is `true` from 720 up, `false` below, `null` when unknown, or the channel's `hd` setting if it has one. `logo` is `null` when the channel has none, and is the URL from `channels.yaml` unchanged when that's an image URL rather than a bundled file.
 
 `health` says whether the stream was reachable at the last check: `status` is `ok`, `down` (with the reason in `detail`) or `unknown` (not checked yet). See [architecture.md](architecture.md#stream-availability).
 

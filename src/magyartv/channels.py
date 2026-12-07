@@ -20,6 +20,7 @@ _KNOWN_KEYS = {
     "enabled",
     "geo_note",
     "group",
+    "hd",
 }
 
 
@@ -81,6 +82,9 @@ def parse_channels(text: str) -> list[Channel]:
             raise ChannelConfigError(
                 f"channel '{entry['id']}': group must be a name or a list of names"
             )
+        hd = entry.get("hd")
+        if hd is not None and not isinstance(hd, bool):
+            raise ChannelConfigError(f"channel '{entry['id']}': hd must be true or false")
         guide = entry.get("guide") or {}
         if guide and not (isinstance(guide, dict) and guide.get("source") and "id" in guide):
             raise ChannelConfigError(f"channel '{entry['id']}': guide needs 'source' and 'id'")
@@ -98,6 +102,7 @@ def parse_channels(text: str) -> list[Channel]:
                 enabled=bool(entry.get("enabled", True)),
                 geo_note=entry.get("geo_note"),
                 groups=groups,
+                hd=hd,
             )
         )
     return channels
