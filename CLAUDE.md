@@ -40,6 +40,7 @@ src/magyartv/
   sources/                    one module per upstream site; SOURCES registry in __init__
   resolver.py                 channel → ResolvedStream, TTL cache, per-channel lock
   hls.py                      variant parsing, HMAC signing, playlist URI rewriting
+  health.py                   stream up/down per channel: background playlist checks + what the proxy sees
   segcache.py                 proxy read-ahead: follows live playlists, prefetches + shares segments in memory
   playlist.py                 M3U rendering
   discover.py                 `magyartv discover`: find .m3u8 URLs, test them end to end, write channels.yaml entries

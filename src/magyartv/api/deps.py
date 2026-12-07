@@ -15,6 +15,7 @@ from ..channels import ChannelDiff, ChannelRegistry, is_url, load_channels
 from ..config import Settings
 from ..db import Database
 from ..epg import EPG
+from ..health import HealthChecker
 from ..models import Channel
 from ..recordings import Recorder
 from ..resolver import Resolver
@@ -34,8 +35,10 @@ class AppState:
     epg: EPG
     recorder: Recorder
     segments: SegmentCache
+    health: HealthChecker
     background: bool = False  # run follow-up work (guide refresh) in the background
     _guide_task: asyncio.Task | None = field(default=None, repr=False)
+    _tasks: set[asyncio.Task] = field(default_factory=set, repr=False)
 
     def reload_channels(self) -> ChannelDiff:
         """Re-read channels.yaml into the live registry.
@@ -50,6 +53,8 @@ class AppState:
             self.resolver.forget(cid)
         for cid in diff.removed:
             self.epg.channel_status.pop(cid, None)
+        for cid in diff.removed + diff.changed:
+            self.health.forget(cid)
         log.info(
             "channels reloaded: %d enabled; added %s, removed %s, changed %s",
             len(self.registry.all()),
@@ -59,7 +64,14 @@ class AppState:
         )
         if self.background and (diff.added or diff.changed):
             self._refresh_guide()
+            self.spawn(self.health.check_all(diff.added + diff.changed), "health-reload")
         return diff
+
+    def spawn(self, coro, name: str) -> None:
+        """Run a one-off background task, keeping a reference until it finishes."""
+        task = asyncio.get_running_loop().create_task(coro, name=name)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
 
     def _refresh_guide(self) -> None:
         if self._guide_task and not self._guide_task.done():

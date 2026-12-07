@@ -34,8 +34,14 @@ The mediaklikk CDN URLs are signed and time-limited, want a specific Referer, an
 
 - Resolved URLs are cached for `MAGYARTV_RESOLVE_TTL_SECONDS` (30 min by default).
 - When upstream answers 401/403/404/410, the cache entry is dropped.
+- Each tile has a dot: green if the stream answered at the last check, red if not, grey if it hasn't been checked yet (see [stream availability](#stream-availability)). Clicking a red channel checks it again first and only opens the player if it's back; channel up/down skips red channels.
 - When the web player gets a fatal network error, it calls `POST /api/channels/{id}/refresh` and reloads the stream.
 
+## Stream availability
+
+`health.py` keeps an up/down status per channel. A check resolves the channel and fetches its playlist with a short timeout (`MAGYARTV_HEALTH_CHECK_TIMEOUT`, 8 s); it's up if that returns an HLS playlist. That's a few KB per channel, so checking 70 channels every `MAGYARTV_HEALTH_CHECK_MINUTES` (10) costs almost nothing, and it catches dead servers, timeouts, geo-blocks (403, or an HTML page instead of a playlist) and expired URLs. It doesn't download video, so a stream whose playlist answers but whose segments don't still shows as up.
+
+Statuses also update between rounds: `/stream/{id}/index.m3u8` records whatever the proxy gets from upstream, `POST /api/channels/{id}/check` checks one channel on demand, and a channels reload checks the added and changed channels. Statuses live in memory and start as `unknown` after a restart; the first round runs straight away.
 ## Read-ahead segment cache
 
 `segcache.SegmentCache` sits between `/stream/{id}/segment` and upstream. Players stay a few segments behind the live edge, so when the proxy hands out a live media playlist, a *watcher* starts polling that playlist upstream (every half target duration) and downloads each new segment as soon as it appears, two at a time, in order. The player's request for that segment is then answered from memory, and a short slow patch upstream is absorbed by that head start.

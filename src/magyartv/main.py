@@ -24,6 +24,7 @@ from .channels import ChannelConfigError, ChannelRegistry
 from .config import Settings, get_settings
 from .db import Database
 from .epg import EPG
+from .health import HealthChecker
 from .recordings import Recorder
 from .resolver import Resolver
 from .segcache import SegmentCache
@@ -67,6 +68,7 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
             epg=EPG(db, registry, client),
             recorder=Recorder(db, resolver, settings),
             segments=SegmentCache(client, settings.segment_cache_mb * 1024 * 1024),
+            health=HealthChecker(registry, resolver, client, timeout=settings.health_check_timeout),
             background=background,
         )
         app.state.mtv = st
@@ -77,6 +79,12 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
                 asyncio.create_task(st.recorder.run_scheduler(), name="scheduler"),
                 asyncio.create_task(_epg_loop(st), name="epg"),
             ]
+            if settings.health_check_minutes > 0:
+                tasks.append(
+                    asyncio.create_task(
+                        st.health.run(settings.health_check_minutes * 60), name="health"
+                    )
+                )
             # `kill -HUP` / `docker compose kill -s HUP` reloads channels.yaml (not on Windows).
             if hasattr(signal, "SIGHUP"):
                 with contextlib.suppress(NotImplementedError, RuntimeError):
@@ -93,6 +101,7 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
             await st.segments.close()
             if st._guide_task:
                 tasks.append(st._guide_task)
+            tasks.extend(st._tasks)
             for t in tasks:
                 t.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
@@ -115,6 +124,7 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
             "resolve_errors": st.resolver.last_error,
             "ffmpeg": st.recorder.ffmpeg_available(),
             "segment_cache": st.segments.stats(),
+            "streams": st.health.summary(),
         }
 
     @app.get("/login", include_in_schema=False)

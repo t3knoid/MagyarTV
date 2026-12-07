@@ -13,6 +13,8 @@ Open `http://SERVER/`. If a token is set, enter it once.
 
 - **iPhone/iPad:** Safari → Share → *Add to Home Screen*. Plays with the native player, and AirPlay works from the player controls.
 - **Android:** Chrome → menu → *Install app*.
+- **Availability:** the dot on each tile is green when the stream answered at the last check (every 10 minutes), red when it didn't (hover for the reason), grey before the first check. Red channels are dimmed; clicking one re-checks it and only plays it if it's back.
+- **Categories:** if channels have a `group` in `channels.yaml`, buttons above the grid filter by category, and channel up/down stays inside it.
 - **TV browser / keyboard:** arrow keys move between channels, Enter plays, Back/Esc returns. While watching, Up/Down (after the overlay hides) or Channel +/− switch channels, and F toggles full screen.
 
 Installing as an app needs HTTPS when you're not on `localhost`; see [deployment.md](deployment.md#access-from-outside-the-house).

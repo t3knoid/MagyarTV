@@ -6,6 +6,8 @@
 #   number    channel number shown in IPTV players
 #   source    mediaklikk | direct | html_video
 #   logo      file under web/static/icons/channels/, or an http(s):// image URL (optional)
+#   group     category for the UI filter and the playlist's group-title, e.g. News;
+#             a list for several: [Culture, Education] (optional)
 #   guide     native guide scraper: {source: mediaklikk, id: <mediaklikk guide id>}
 #   epg_id    channel id in an external XMLTV feed (optional, see docs/epg.md); only
 #             needed for channels without a native guide
@@ -16,6 +18,7 @@ channels:
   - id: m1
     name: M1
     number: 1
+    group: News
     source: mediaklikk
     video: mtv1live
     logo: m1.png
@@ -24,6 +27,7 @@ channels:
   - id: m2
     name: M2
     number: 2
+    group: Kids
     source: mediaklikk
     video: mtv2live
     logo: m2.png
@@ -32,6 +36,7 @@ channels:
   - id: m4
     name: M4 Sport
     number: 4
+    group: Sports
     source: mediaklikk
     video: mtv4live
     logo: m4.png
@@ -40,6 +45,7 @@ channels:
   - id: m5
     name: M5
     number: 5
+    group: Education
     source: mediaklikk
     video: mtv5live
     logo: m5.png
@@ -48,6 +54,7 @@ channels:
   - id: duna
     name: Duna
     number: 6
+    group: General
     source: mediaklikk
     video: dunalive
     logo: duna.png
@@ -56,6 +63,7 @@ channels:
   - id: dunaworld
     name: Duna World
     number: 7
+    group: General
     source: mediaklikk
     video: dunaworldlive
     logo: dunaworld.png
@@ -64,23 +72,597 @@ channels:
   - id: citytv
     name: City TV
     number: 8
+    group: Local
     source: direct
     url: https://citytv.hu/playlist.m3u8  # the player on https://citytv.hu/ uses this (Dec 2026)
+    logo: https://i.imgur.com/u0AKhzj.png
 
   - id: max4hd
     name: MAX4 HD
     number: 9
+    group: Movies
     source: direct
     url: http://141.94.193.53:80/MAX4_HD/index.m3u8
 
   - id: 7.TV
-    name: 7.TV live watch, Hungary TV channel
+    name: 7.TV
     number: 10
+    group: Local
     source: direct
     url: https://stream.y5.hu/stream/stream_bekescsaba/stream.m3u8
+    logo: https://i.imgur.com/CnUhAlK.png
 
-  - id: 16tvbudapestlivewatchhungarytvchannel
-    name: 16tv Budapest live watch, Hungary TV channel
+  - id: 16tvb_Budapest
+    name: 16tv Budapest
     number: 11
+    group: Local
     source: direct
     url: https://cloudfront44.lexanetwork.com:1344/freerelay/16tv.sdp/playlist.m3u8
+    logo: https://i.imgur.com/04fCzHl.png
+
+  - id: alfoldtv
+    name: Alfold TV
+    number: 12
+    group: Local
+    source: direct
+    url: https://cloudfront41.lexanetwork.com:1344/relay01/livestream006.sdp/playlist.m3u8
+    logo: https://i.imgur.com/W6jg8iM.png
+
+  - id: apostoltv
+    name: Apostol TV
+    number: 13
+    group: Religious
+    source: direct
+    url: https://live.apostoltv.hu/live/playlist.m3u8
+    logo: https://i.imgur.com/C43Cc9N.png
+
+  - id: atv
+    name: ATV
+    number: 14
+    group: General
+    source: direct
+    url: https://streamservers.atv.hu/atvlive/atvstream_1_aac/playlist.m3u8
+    logo: https://i.imgur.com/85sIvrX.png
+
+  - id: atvspirit
+    name: ATV Spirit
+    number: 15
+    group: Religious
+    source: direct
+    url: https://streamservers.atv.hu/atvliveedge/_definst_/atvstream_2_aac/playlist.m3u8
+    logo: https://i.imgur.com/JINE5xS.png
+
+  - id: bajaitv
+    name: Bajai TV
+    number: 16
+    group: Local
+    source: direct
+    url: https://cloudfront41.lexanetwork.com:1344/relay01/livestream002.sdp/playlist.m3u8
+    logo: https://i.imgur.com/cyReGWh.png
+
+  - id: balatontv
+    name: Balaton TV
+    number: 17
+    group: Local
+    source: direct
+    url: https://stream.iptvservice.eu/hls/balatontv.m3u8
+    logo: https://balatontelevizio.hu/wp-content/uploads/2020/05/balaton_tv_logo.png
+
+  - id: berentetv
+    name: Berente TV
+    number: 18
+    group: Local
+    source: direct
+    url: https://stream.streaming4u.hu/BerenteTV/index.m3u8
+    logo: https://i.imgur.com/3H3Ct9f.png
+
+  - id: btv
+    name: BTV
+    number: 19
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/freerelay/babolnatv.sdp/playlist.m3u8
+    logo: https://i.imgur.com/0PKqn3V.png
+
+  - id: bpetv
+    name: Budapest Europa Televizio
+    number: 20
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/freerelay/bpetv.sdp/playlist.m3u8
+    logo: https://i.imgur.com/CqqWtzo.png
+
+  - id: csurgotv
+    name: Csurgo TV
+    number: 21
+    group: Local
+    source: direct
+    url: https://cstv.medialivecdn.hu/csurgotv/27725804dc13aa23b3970414524d2dbf.sdp/playlist.m3u8
+    logo: https://i.imgur.com/vVOEYuj.png
+
+  - id: darutv
+    name: Daru TV
+    number: 22
+    group: Local
+    source: direct
+    url: https://5cd03f21c7193.streamlock.net/darutv/darutvlive/playlist.m3u8
+    logo: https://i.imgur.com/0P7QHde.png
+
+  - id: dstv
+    name: DSTV
+    number: 23
+    group: Local
+    source: direct
+    url: http://79.120.178.90:1935/dstv/dstvlive/playlist.m3u8
+    logo: https://i.imgur.com/xKJoN8L.png
+
+  # Not on air 24/7.
+  - id: dtv
+    name: DTV
+    number: 24
+    group: Local
+    source: direct
+    url: http://cloudfront44.lexanetwork.com:1732/hlsrelay003/hls/livestream.sdp.m3u8
+    logo: https://i.imgur.com/YSpqmSO.png
+
+  - id: egykertv
+    name: Egyker TV
+    number: 25
+    group: Local
+    source: direct
+    url: https://iptv01.eurocable.co.hu/EC-EGYKERTVHD/index.m3u8
+    logo: https://i.imgur.com/yhMhvPq.png
+
+  - id: estv
+    name: ESTV
+    number: 26
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay01/HDE032.sdp/playlist.m3u8
+    logo: https://i.imgur.com/OCZ8CfK.png
+
+  - id: euronewshu
+    name: Euronews Magyar
+    number: 27
+    group: News
+    source: direct
+    url: https://cdn-euronews.akamaized.net/live/eds/euronews-hu/25075/index.m3u8
+    logo: https://i.imgur.com/8t9mdg9.png
+
+  - id: fehervartv
+    name: Fehervar TV
+    number: 28
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/freerelay/fehervartv.sdp/playlist.m3u8
+    logo: https://www.fehervartv.hu/css/img/icon-1-2.png
+
+  - id: globotv
+    name: Globo TV
+    number: 29
+    group: Local
+    source: direct
+    url: https://stream.streaming4u.hu/GloboTV/index.m3u8
+    logo: https://i.imgur.com/PJ4c4jq.png
+    enabled: false
+    geo_note: 'Geo-blocked: plays only from Hungary. Set enabled: true if the server is there.'
+
+  - id: golyatv
+    name: Golya TV
+    number: 30
+    group: Local
+    source: direct
+    url: https://stream.streaming4u.hu/GolyaTV/index.m3u8
+    logo: https://i.imgur.com/TeK6Pzb.png
+    enabled: false
+    geo_note: 'Geo-blocked: plays only from Hungary. Set enabled: true if the server is there.'
+
+  - id: grantv
+    name: Gran TV
+    number: 31
+    group: Religious
+    source: direct
+    url: https://stream.medialive.hu/gran/grantvlive/playlist.m3u8
+    logo: https://i.ibb.co/qJN7Qh2/gran-kicsi.png
+
+  - id: gyongyositv
+    name: Gyongyosi TV
+    number: 32
+    group: Local
+    source: direct
+    url: https://cloudfront41.lexanetwork.com:1344/relay02/livestream005.sdp/playlist.m3u8
+    logo: https://i.imgur.com/RHgaPCk.png
+
+  - id: hitmusic
+    name: H!t Music Channel
+    number: 33
+    group: Music
+    source: direct
+    url: http://hitmusic.hu/hitmusic.m3u8
+    logo: https://i.imgur.com/sqC2hqV.png
+
+  - id: hegyvidektv
+    name: Hegyvidek TV
+    number: 34
+    group: Local
+    source: direct
+    url: https://iptv02.eurocable.co.hu:15400/EC-HEGYVIDEKTV-FTA/index.m3u8
+    logo: https://i.imgur.com/t5bw1J1.png
+
+  - id: hevizitv
+    name: Hevizi TV
+    number: 35
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay03/livestream003.sdp/playlist.m3u8
+    logo: https://i.imgur.com/zuWQKDm.png
+
+  - id: hirtv
+    name: Hir TV
+    number: 36
+    group: News
+    source: direct
+    url: https://video11.videa.hu/static/live/8.3754346.2530409.1.0.1.1/index.m3u8
+    logo: https://i.imgur.com/xmIUDRN.png
+
+  - id: jaszsagitv
+    name: Jaszsagi Tersegi TV
+    number: 37
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay01/broadcast007.sdp/playlist.m3u8
+    logo: https://i.imgur.com/bsDN0lH.png
+
+  - id: kanizsatv
+    name: Kanizsa TV
+    number: 38
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/freerelay/kanizsavtv.sdp/playlist.m3u8
+    logo: https://i.imgur.com/l02znlE.png
+
+  - id: kapostv
+    name: Kapos TV
+    number: 39
+    group: Local
+    source: direct
+    url: https://cloudfront63.lexanetwork.com:1344/relay01/livestream004.sdp/playlist.m3u8
+    logo: https://i.imgur.com/ZMrj2C5.png
+
+  - id: karcagtv
+    name: Karcag TV
+    number: 40
+    group: Local
+    source: direct
+    url: https://cloudfront41.lexanetwork.com:1344/relay03/livestream003.sdp/playlist.m3u8
+    logo: https://i.imgur.com/QcrVj3Q.png
+
+  # Not on air 24/7.
+  - id: kecskemetitv
+    name: Kecskemeti TV
+    number: 41
+    group: Local
+    source: direct
+    url: http://rtmp1.40e.hu:8000/live/ktv.m3u8
+    logo: https://i.imgur.com/yxwrX2N.png
+
+  - id: kiskorostv
+    name: Kiskoros TV
+    number: 42
+    group: Local
+    source: direct
+    url: https://5cd03f21c7193.streamlock.net/kiskorostv/korostvlive/playlist.m3u8
+    logo: https://i.imgur.com/Y74Mve1.png
+
+  - id: komaromitv
+    name: Komaromi Televizio
+    number: 43
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay01/HDE017.sdp/playlist.m3u8
+    logo: https://i.imgur.com/DifVZkz.png
+
+  # Not on air 24/7.
+  - id: komlostv
+    name: Komlos TV
+    number: 44
+    group: Local
+    source: direct
+    url: https://stream.streaming4u.hu/KomlosTV/tracks-v1a1/mono.m3u8
+    logo: https://i.imgur.com/dnITSUz.png
+
+  - id: liceumtv
+    name: Liceum TV
+    number: 45
+    group:
+    - Culture
+    - Education
+    source: direct
+    url: http://193.225.32.62:8890/live.m3u8
+    logo: https://i.imgur.com/Hf122ZD.png
+
+  - id: loverseny
+    name: Loverseny kozvetites
+    number: 46
+    group: Sports
+    source: direct
+    url: http://87.229.103.60:1935/liverelay/loverseny2.sdp/playlist.m3u8
+    logo: https://i.imgur.com/IGajR6G.png
+
+  - id: makotv
+    name: Makoi Varosi Televizio
+    number: 47
+    group: Local
+    source: direct
+    url: http://makomedia.mikrohalo.hu/hls/makotv.m3u8
+    logo: https://i.imgur.com/PF3BP4X.png
+
+  - id: mezokovesdtv
+    name: Mezokovesdi Televizio
+    number: 48
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/freerelay/mezokovesdvtv.sdp/playlist.m3u8
+    logo: https://i.imgur.com/2zCOXmH.png
+
+  - id: moranettv
+    name: Mora-Net TV
+    number: 49
+    group: Local
+    source: direct
+    url: https://stream.moranettv.hu/live/index.m3u8
+    logo: https://i.imgur.com/yT0RmKi.png
+
+  - id: oroszlanytv
+    name: Oroszlanyi Varosi Televizio
+    number: 50
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay01/broadcast002.sdp/playlist.m3u8
+    logo: https://i.imgur.com/P0fxUH5.png
+
+  # Not on air 24/7.
+  - id: ogyplenaris
+    name: 'Orszaggyules: plenaris'
+    number: 51
+    group: Legislative
+    source: direct
+    url: http://plenaris.parlament.hu:1935/edgelive/smil:mkogyplen.smil/playlist.m3u8
+    logo: https://i.imgur.com/hbblRpZ.png
+
+  # Not on air 24/7.
+  - id: ogytab
+    name: 'Orszaggyules: TAB'
+    number: 52
+    group: Legislative
+    source: direct
+    url: http://tab.parlament.hu:1935/edgelive/smil:mkogytab.smil/playlist.m3u8
+    logo: https://i.imgur.com/hbblRpZ.png
+
+  - id: oxygenmusic
+    name: Oxygen Music
+    number: 53
+    group: Music
+    source: direct
+    url: https://oxygenmusic.hu:2443/hls/oxygenmusic.m3u8
+    logo: https://oxygenmusic.hu/static/media/logo.png
+
+  # Not on air 24/7.
+  - id: ozditv
+    name: Ozdi Varosi TV
+    number: 54
+    group: Local
+    source: direct
+    url: http://stream.nmih.hu:7980/live.m3u8
+    logo: https://i.imgur.com/t0Aq3UD.png
+
+  - id: pilistv
+    name: PilisTV
+    number: 55
+    group: Local
+    source: direct
+    url: https://stream.streaming4u.hu/PilisTV/index.m3u8
+    logo: https://i.imgur.com/5L01wRi.png
+    enabled: false
+    geo_note: 'Geo-blocked: plays only from Hungary. Set enabled: true if the server is there.'
+
+  - id: pvtv
+    name: PVTV
+    number: 56
+    group: Local
+    source: direct
+    url: http://78.47.126.198:5080/LiveApp/streams/902003217052313577741820.m3u8?token=null
+    logo: https://i.imgur.com/eKXPBFb.png
+
+  - id: rakosmentetv
+    name: Rakosmente TV
+    number: 57
+    group: Local
+    source: direct
+    url: http://rakosmentetv.hu:8080/hls/rmtv.m3u8
+    logo: https://i.imgur.com/n39a2DT.png
+
+  - id: regiotv
+    name: Regio TV
+    number: 58
+    group: Local
+    source: direct
+    url: http://tv.geniusnet.sk:8081/regiotv/pl.m3u8
+    logo: https://i.imgur.com/WlF6tlZ.png
+
+  - id: regiopluszt
+    name: RegioPlusz TV
+    number: 59
+    group: Local
+    source: direct
+    url: https://stream.streaming4u.hu/RegioPluszTV/index.m3u8
+    logo: https://i.imgur.com/VXPpukf.png
+    enabled: false
+    geo_note: 'Geo-blocked: plays only from Hungary. Set enabled: true if the server is there.'
+
+  - id: sixotv
+    name: SIXO TV
+    number: 60
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay01/HDE038.sdp/playlist.m3u8
+    logo: https://i.ibb.co/GTPs9Xy/9068.png
+
+  - id: soltvadkerttv
+    name: Soltvadkerti Televizio
+    number: 61
+    group: Local
+    source: direct
+    url: http://79.120.178.90:1935/soltvadkerttv/soltvlive/playlist.m3u8
+    logo: https://i.imgur.com/ihdk45P.png
+
+  - id: szecsenytv
+    name: Szecseny TV
+    number: 62
+    group: Local
+    source: direct
+    url: http://iptv.eurocable.co.hu/EC-SZECSENYTVHD/index.m3u8
+    logo: https://i.imgur.com/ilRmZtF.png
+
+  - id: szolnoktv
+    name: Szolnok TV
+    number: 63
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay01/livestream004.sdp/playlist.m3u8
+    logo: https://i.imgur.com/Eiab9MP.png
+
+  - id: tataitv
+    name: Tatai TV
+    number: 64
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay01/broadcast006.sdp/playlist.m3u8
+    logo: https://i.imgur.com/skXYntc.png
+
+  - id: telepaks
+    name: TelePaks
+    number: 65
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay02/livestream004.sdp/playlist.m3u8
+    logo: https://i.imgur.com/T8ueztB.png
+
+  # Not on air 24/7.
+  - id: tiszatv
+    name: Tisza TV
+    number: 66
+    group: Local
+    source: direct
+    url: https://www.tiszatv.hu/onlinetv/tiszatv_1.m3u8
+    logo: https://i.imgur.com/Q2bShnh.png
+
+  # Not on air 24/7.
+  - id: tvbudakalasz
+    name: TV Budakalasz
+    number: 67
+    group: Local
+    source: direct
+    url: https://stream.streaming4u.hu/TVBudakalasz/tracks-v1a1/mono.m3u8
+    logo: https://i.imgur.com/97xpqt0.png
+
+  - id: tveger
+    name: TV Eger
+    number: 68
+    group: Local
+    source: direct
+    url: http://stream.tveger.hu:8010/live.m3u8
+    logo: https://i.imgur.com/GUVW073.png
+
+  - id: tvkeszthely
+    name: TV Keszthely
+    number: 69
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/freerelay/keszthelyivtv.sdp/playlist.m3u8
+    logo: https://i.imgur.com/2LE8xSW.png
+
+  - id: tvszentendre
+    name: TV Szentendre
+    number: 70
+    group: Local
+    source: direct
+    url: https://stream.streaming4u.hu/TVSzentendre/index.m3u8
+    logo: https://i.imgur.com/kzzYLdj.png
+    enabled: false
+    geo_note: 'Geo-blocked: plays only from Hungary. Set enabled: true if the server is there.'
+
+  - id: trimediotv
+    name: Trimedio TV
+    number: 71
+    group: Local
+    source: direct
+    url: https://stream.streaming4u.hu/TriMedioTV/index.m3u8
+    logo: https://i.imgur.com/P4hxWVZ.png
+    enabled: false
+    geo_note: 'Geo-blocked: plays only from Hungary. Set enabled: true if the server is there.'
+
+  - id: vasarhelyitv
+    name: Vasarhelyi Televizio
+    number: 72
+    group: Local
+    source: direct
+    url: https://stream.vasarhelyitelevizio.hu/stream/stream.m3u8
+    logo: https://i.imgur.com/WOEqdmx.png
+
+  - id: volgyhidtv
+    name: Volgyhid TV
+    number: 73
+    group: Local
+    source: direct
+    url: https://5cd03f21c7193.streamlock.net/volgyhidtv/mediakft/playlist.m3u8
+    logo: https://i.imgur.com/9krKKgU.png
+
+  # Not on air 24/7.
+  - id: vtvfuzesabony
+    name: VTV Fuzesabony
+    number: 74
+    group: Local
+    source: direct
+    url: https://stream.nmih.hu:7962/live.m3u8
+    logo: https://i.imgur.com/IoHyW7w.png
+
+  - id: vtvmor
+    name: VTV Mor
+    number: 75
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/freerelay/morvtv.sdp/playlist.m3u8
+    logo: https://i.imgur.com/x8jstsh.png
+
+  - id: williamstv
+    name: Williams TV
+    number: 76
+    group: Local
+    source: direct
+    url: http://79.120.178.90:1935/williams/williamstv/playlist.m3u8
+    logo: https://i.imgur.com/vysX07C.png
+
+  - id: xvtv
+    name: XV TV
+    number: 77
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/relay01/HDE051.sdp/playlist.m3u8
+    logo: https://i.ibb.co/hH2KF6W/4792.png
+
+  - id: zegtv
+    name: Zalaegerszegi TV
+    number: 78
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/freerelay/zegtv.sdp/playlist.m3u8
+    logo: https://i.imgur.com/MLVPf0i.png
+
+  - id: zuglotv
+    name: Zuglo TV
+    number: 79
+    group: Local
+    source: direct
+    url: https://cloudfront44.lexanetwork.com:1344/freerelay/zuglotv.sdp/playlist.m3u8
+    logo: https://i.imgur.com/wPqCtwR.png

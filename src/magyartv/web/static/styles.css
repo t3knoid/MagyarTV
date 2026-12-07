@@ -44,6 +44,14 @@ button, input, select { font: inherit; color: inherit; }
 
 main { padding: 0 var(--gap) var(--gap); }
 
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: var(--gap); }
+.chip {
+  background: var(--panel); border: 2px solid transparent; border-radius: 999px;
+  padding: 6px 14px; color: var(--muted); cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--panel-2); color: var(--text); border-color: var(--accent); }
+.chip:hover, .chip:focus-visible { border-color: var(--focus); color: var(--text); }
+
 .grid {
   list-style: none; margin: 0; padding: 0;
   display: grid; gap: var(--gap);
@@ -66,6 +74,13 @@ main { padding: 0 var(--gap) var(--gap); }
   padding: 0 8px; text-align: center; overflow-wrap: anywhere; line-height: 1.1;
 }
 .tile .name { font-weight: 650; display: flex; gap: .5em; align-items: baseline; }
+.tile .dot {
+  flex: none; width: .6em; height: .6em; border-radius: 50%;
+  background: var(--muted); align-self: center;
+}
+.tile .dot.ok { background: var(--accent-2); }
+.tile .dot.down { background: #ff8a80; }
+.tile.down .logo, .tile.down .now, .tile.down .next, .tile.down .bar { opacity: .4; }
 .tile .num { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .85em; }
 .tile .now { font-size: .9em; }
 .tile .next { font-size: .8em; color: var(--muted); }

@@ -28,6 +28,7 @@ def main() -> None:
     disc.add_argument("--id", dest="channel_id", help="channel id (default: from the name)")
     disc.add_argument("--number", type=int, help="channel number (default: next free)")
     disc.add_argument("--logo", help="logo: image URL, or a file in web/static/icons/channels/")
+    disc.add_argument("--group", help='category, e.g. News; several as "Culture;Education"')
     disc.add_argument("--add", action="store_true", help="append the entry to channels.yaml")
     disc.add_argument(
         "--allow-slow",
@@ -216,6 +217,7 @@ async def _discover(args) -> int:
             args.channel_id,
             args.number,
             args.logo,
+            args.group,
         )
     except ChannelConfigError as e:
         print(f"\nERR {e}")

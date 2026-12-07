@@ -8,7 +8,7 @@ If `MAGYARTV_ACCESS_TOKEN` is set, every endpoint below except `/healthz` needs 
 
 | Method | Path | Returns |
 | --- | --- | --- |
-| GET | `/playlist.m3u` | M3U playlist of enabled channels, with `url-tvg`, `tvg-id`, `tvg-chno`, `tvg-logo` |
+| GET | `/playlist.m3u` | M3U playlist of enabled channels, with `url-tvg`, `tvg-id`, `tvg-chno`, `tvg-logo`, `group-title` |
 | GET | `/epg.xml` | XMLTV for enabled channels, next `epg_days` days |
 | GET | `/stream/{id}/index.m3u8` | Rewritten upstream playlist (or 302 to upstream when `proxy_mode=never`) |
 | GET | `/stream/{id}/playlist?u&s` | Rewritten variant playlist (signed) |
@@ -22,17 +22,22 @@ Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream fail
 
 ```json
 [{
-  "id": "m1", "name": "M1", "number": 1,
+  "id": "m1", "name": "M1", "number": 1, "groups": ["News"],
   "logo": "http://host/static/icons/channels/m1.png",
   "stream": "http://host/stream/m1/index.m3u8",
   "now":  {"title": "Híradó", "start": "2026-12-07T18:00:00+00:00", "stop": "…", "description": null, "category": null},
   "next": {"title": "…", "start": "…", "stop": "…", "description": null, "category": null},
   "error": null,
+  "health": {"status": "ok", "detail": null, "checked_at": "2026-12-07T18:06:32+00:00"},
   "geo_note": null
 }]
 ```
 
-`logo` is `null` when the channel has none, and is the URL from `channels.yaml` unchanged when that's an image URL rather than a bundled file.
+`groups` is the channel's `group` from `channels.yaml` as a list (empty when it has none). `logo` is `null` when the channel has none, and is the URL from `channels.yaml` unchanged when that's an image URL rather than a bundled file.
+
+`health` says whether the stream was reachable at the last check: `status` is `ok`, `down` (with the reason in `detail`) or `unknown` (not checked yet). See [architecture.md](architecture.md#stream-availability).
+
+`POST /api/channels/{id}/check`: check that channel now. → `{"id": "atv", "status": "down", "detail": "no answer within 8 s", "checked_at": "…"}`
 
 `POST /api/channels/reload`: re-read `channels.yaml` without restarting. → `{"channels": 7, "added": ["max4"], "removed": [], "changed": ["m1"]}` (`channels` counts enabled channels). If the file is missing or invalid → `400` with the reason, and the old channels stay. Sending `SIGHUP` to the process does the same thing. See [configuration.md](configuration.md#reloading-without-a-restart).
 
@@ -72,6 +77,7 @@ Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream fail
  "epg_last_refresh": "2026-12-07T11:00:02+00:00", "epg_error": null,
  "guide": {"m1": {"source": "mediaklikk", "programs": 212, "error": null}},
  "resolve_errors": {"m1": "no .m3u8 URL found in mediaklikk player page"},
+ "streams": {"ok": 44, "down": 28, "unknown": 0, "last_round": "2026-12-07T18:06:32+00:00"},
  "ffmpeg": true,
  "segment_cache": {"enabled": true, "segments": 9, "mb": 3.7, "max_mb": 256, "watching": ["m1"],
                    "hits": 6, "misses": 10, "joined": 1, "prefetched": 9}}

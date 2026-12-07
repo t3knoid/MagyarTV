@@ -61,6 +61,46 @@ def test_logo_rejects_paths_and_other_schemes(logo):
         parse_channels(f"channels:\n  - {{id: a, name: A, source: direct, url: u, logo: {logo}}}\n")
 
 
+def test_groups_in_api_and_playlist(settings, tmp_path):
+    settings.channels_file = tmp_path / "channels.yaml"
+    settings.channels_file.write_text(
+        "channels:\n"
+        "  - {id: a, name: A, source: direct, url: 'https://a.hu/x.m3u8', group: News}\n"
+        "  - {id: b, name: B, source: direct, url: 'https://b.hu/x.m3u8',"
+        " group: [Culture, Education]}\n"
+        "  - {id: c, name: C, source: direct, url: 'https://c.hu/x.m3u8'}\n",
+        encoding="utf-8",
+    )
+    with TestClient(create_app(settings, background=False)) as c:
+        groups = {ch["id"]: ch["groups"] for ch in c.get("/api/channels").json()}
+        assert groups == {"a": ["News"], "b": ["Culture", "Education"], "c": []}
+        m3u = c.get("/playlist.m3u").text
+        assert 'tvg-id="a" tvg-name="A" tvg-chno="1" group-title="News"' in m3u
+        assert 'group-title="Culture;Education"' in m3u
+        assert 'tvg-id="c" tvg-name="C" tvg-chno="3" group-title="Magyar"' in m3u
+
+
+@pytest.mark.parametrize(
+    ("value", "groups"),
+    [
+        ("News", ("News",)),
+        ("'Culture;Education'", ("Culture", "Education")),
+        ("[' Sports ', Sports, Kids]", ("Sports", "Kids")),
+    ],
+)
+def test_group_forms(value, groups):
+    text = f"channels:\n  - {{id: a, name: A, source: direct, url: u, group: {value}}}\n"
+    assert parse_channels(text)[0].groups == groups
+
+
+@pytest.mark.parametrize("value", ["''", "[]", "3", "{a: b}", "[News, 3]"])
+def test_group_rejects_bad_values(value):
+    with pytest.raises(ChannelConfigError, match="group must be"):
+        parse_channels(
+            f"channels:\n  - {{id: a, name: A, source: direct, url: u, group: {value}}}\n"
+        )
+
+
 def _direct(cid: str, url: str) -> str:
     return f"  - {{id: {cid}, name: {cid.upper()}, source: direct, url: '{url}'}}\n"
 

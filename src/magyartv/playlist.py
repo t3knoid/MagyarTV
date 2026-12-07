@@ -28,7 +28,7 @@ def render_m3u(
             "tvg-id": ch.id,
             "tvg-name": ch.name,
             "tvg-chno": str(ch.number),
-            "group-title": group,
+            "group-title": ";".join(ch.groups) or group,
         }
         if logo := logo_url(ch):
             attrs["tvg-logo"] = logo

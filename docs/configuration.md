@@ -13,6 +13,8 @@ Settings come from environment variables prefixed `MAGYARTV_`, or a `.env` file 
 | `MAGYARTV_RESOLVE_TTL_SECONDS` | `1800` | How long a resolved upstream URL is reused. |
 | `MAGYARTV_HTTP_TIMEOUT` | `15` | Seconds for upstream requests. |
 | `MAGYARTV_USER_AGENT` | desktop Chrome | User-Agent sent upstream. |
+| `MAGYARTV_HEALTH_CHECK_MINUTES` | `10` | How often to check that every enabled channel's stream is reachable (fetches the playlist only, no video). Drives the up/down dot in the web player. `0` turns the background checks off; the proxy still reports what it sees while people watch. |
+| `MAGYARTV_HEALTH_CHECK_TIMEOUT` | `8` | Seconds a channel gets to answer a check before it counts as down. |
 | `MAGYARTV_EPG_URLS` | `[]` | Extra XMLTV URLs (`.xml` or `.xml.gz`), JSON list, for channels without a native guide. See [epg.md](epg.md). |
 | `MAGYARTV_EPG_REFRESH_HOURS` | `6` | How often to re-import the guide. |
 | `MAGYARTV_EPG_DAYS` | `3` | How many days ahead to fetch, keep and export. |
@@ -63,6 +65,7 @@ channels:
     source: mediaklikk  # which source plug-in resolves it
     video: mtv1live     # option for that source
     logo: m1.png        # file in src/magyartv/web/static/icons/channels/, or an image URL
+    group: News         # category; a list for several: [Culture, Education]
     guide: { source: mediaklikk, id: 1 }   # native guide scraper (see epg.md)
     epg_id: M1.hu       # or: channel id in an external XMLTV feed
     enabled: true       # false hides it without deleting
@@ -83,6 +86,13 @@ Options per source:
 - an `http://` or `https://` image URL. This suits channels you add yourself, such as `direct` streams, because it needs no rebuild: copy the logo's address from the channel's own website. Viewers' browsers and IPTV apps load it straight from that site. If you open the web player over HTTPS, use an `https://` logo, because browsers block `http://` images on HTTPS pages.
 
 Anything else (a path with `/`, another URL scheme) is rejected when the file loads. If a logo URL stops working, the web player shows the channel name in its place.
+
+**Categories.** `group` is optional and free text: News, Sports, Kids, Movies, Local, whatever suits you. Give one name, or several as a list (`[Culture, Education]`) or M3U-style (`"Culture;Education"`).
+
+- The web player shows a row of category buttons above the channels: *All*, then each category in the order it first appears in the file, then *Other* for channels without a group. It remembers the last choice. Channel up/down in the player stays inside the selected category.
+- The playlist sends it as `group-title` (several joined with `;`), so TiviMate, Kodi and the like show the same categories. Channels without a group get `group-title="Magyar"`.
+
+The buttons only appear once at least one channel has a group.
 
 `magyartv discover <page or stream URL> --add` tests a stream and appends its entry for you; see [sources.md](sources.md#adding-a-channel-with-magyartv-discover).
 

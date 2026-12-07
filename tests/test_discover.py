@@ -369,7 +369,14 @@ def test_real_channels_yaml_is_appendable(tmp_path):
 
 
 def _args(url, **kw):
-    opts = {"name": None, "channel_id": None, "number": None, "logo": None, "add": False}
+    opts = {
+        "name": None,
+        "channel_id": None,
+        "number": None,
+        "logo": None,
+        "group": None,
+        "add": False,
+    }
     return Namespace(url=url, allow_slow=False, **{**opts, **kw})
 
 

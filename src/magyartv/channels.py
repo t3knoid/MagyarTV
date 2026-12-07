@@ -9,7 +9,18 @@ import yaml
 
 from .models import Channel
 
-_KNOWN_KEYS = {"id", "name", "number", "source", "logo", "epg_id", "guide", "enabled", "geo_note"}
+_KNOWN_KEYS = {
+    "id",
+    "name",
+    "number",
+    "source",
+    "logo",
+    "epg_id",
+    "guide",
+    "enabled",
+    "geo_note",
+    "group",
+}
 
 
 class ChannelConfigError(ValueError):
@@ -26,6 +37,17 @@ def _valid_logo(logo: object) -> bool:
     if "://" in logo:
         return is_url(logo)
     return "/" not in logo and "\\" not in logo and logo not in (".", "..")
+
+
+def _groups(value: object) -> tuple[str, ...] | None:
+    """``News``, ``Culture;Education`` (M3U style) or ``[Culture, Education]``; None if invalid."""
+    if value is None:
+        return ()
+    items = value.split(";") if isinstance(value, str) else value
+    if not isinstance(items, list) or not all(isinstance(g, str) for g in items):
+        return None
+    out = tuple(dict.fromkeys(g.strip() for g in items if g.strip()))
+    return out or None
 
 
 def load_channels(path: Path) -> list[Channel]:
@@ -54,6 +76,11 @@ def parse_channels(text: str) -> list[Channel]:
                 f"channel '{entry['id']}': logo must be a file name in"
                 " web/static/icons/channels/ or an http(s):// image URL"
             )
+        groups = _groups(entry.get("group"))
+        if groups is None:
+            raise ChannelConfigError(
+                f"channel '{entry['id']}': group must be a name or a list of names"
+            )
         guide = entry.get("guide") or {}
         if guide and not (isinstance(guide, dict) and guide.get("source") and "id" in guide):
             raise ChannelConfigError(f"channel '{entry['id']}': guide needs 'source' and 'id'")
@@ -70,6 +97,7 @@ def parse_channels(text: str) -> list[Channel]:
                 guide_id=str(guide["id"]) if guide else None,
                 enabled=bool(entry.get("enabled", True)),
                 geo_note=entry.get("geo_note"),
+                groups=groups,
             )
         )
     return channels

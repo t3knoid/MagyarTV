@@ -7,7 +7,8 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 // ---------------------------------------------------------------------------- i18n
 const STRINGS = {
   hu: {
-    channels: "Csatornák", recordings: "Felvételek", newRecording: "Új felvétel",
+    channels: "Csatornák", all: "Mind", other: "Egyéb",
+    up: "Elérhető", down: "Nem elérhető", unknown: "Még nincs ellenőrizve", checking: "Ellenőrzés…", recordings: "Felvételek", newRecording: "Új felvétel",
     channel: "Csatorna", title: "Cím", once: "Egyszeri", repeat: "Ismétlődő", start: "Kezdés",
     days: "Napok", durationMin: "Hossz (perc)", schedule: "Ütemezés", schedules: "Ütemezések",
     back: "← Vissza", login: "Belépés", loginHelp: "Ez a szerver tokent kér.",
@@ -19,7 +20,8 @@ const STRINGS = {
     days7: ["H", "K", "Sze", "Cs", "P", "Szo", "V"],
   },
   en: {
-    channels: "Channels", recordings: "Recordings", newRecording: "New recording",
+    channels: "Channels", all: "All", other: "Other",
+    up: "Available", down: "Unavailable", unknown: "Not checked yet", checking: "Checking…", recordings: "Recordings", newRecording: "New recording",
     channel: "Channel", title: "Title", once: "Once", repeat: "Repeating", start: "Start",
     days: "Days", durationMin: "Length (min)", schedule: "Schedule", schedules: "Schedules",
     back: "← Back", login: "Sign in", loginHelp: "This server needs an access token.",
@@ -77,6 +79,9 @@ function showLogin() {
 // ---------------------------------------------------------------------------- state
 let channels = [];
 let current = -1; // index into channels while playing
+let shown = []; // indexes into channels of the tiles in the grid (the selected category)
+let group = ""; // selected category; "" = all
+try { group = localStorage.getItem("magyartv.group") || ""; } catch {}
 let hls = null;
 let retryTimer = null;
 
@@ -103,7 +108,7 @@ function tile(ch, i) {
   b.dataset.index = i;
   b.innerHTML = `
     <div class="logo">${ch.logo ? `<img alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="fallback"></span>`}</div>
-    <div class="name"><span class="num"></span><span class="label"></span></div>
+    <div class="name"><span class="dot"></span><span class="num"></span><span class="label"></span></div>
     <div class="now"></div><div class="bar"><i></i></div><div class="next"></div>
     <div class="err"></div>`;
   const nameInstead = (img) => {
@@ -124,9 +129,54 @@ function tile(ch, i) {
   $(".next", b).textContent = ch.next ? `${t("next")}: ${fmtTime(ch.next.start)} ${ch.next.title}` : "";
   $(".err", b).textContent = ch.error ? `⚠ ${ch.error}` : "";
   $(".err", b).title = ch.error || "";
-  b.addEventListener("click", () => play(i));
+  const status = ch.health?.status || "unknown";
+  b.classList.toggle("down", status === "down");
+  $(".dot", b).className = `dot ${status}`;
+  $(".dot", b).title = t(status) + (ch.health?.detail ? `: ${ch.health.detail}` : "");
+  if (status === "down") $(".err", b).textContent = `⚠ ${t("down")}`;
+  b.addEventListener("click", () => openChannel(i, b));
   li.append(b);
   return li;
+}
+
+// ---------------------------------------------------------------------------- categories
+const OTHER = "\u0000other"; // channels without a group, when others have one
+const inGroup = (ch, g) => !g || (g === OTHER ? !ch.groups?.length : ch.groups?.includes(g));
+
+function groupNames() {
+  const names = [...new Set(channels.flatMap((c) => c.groups || []))];
+  if (names.length && channels.some((c) => !c.groups?.length)) names.push(OTHER);
+  return names;
+}
+
+function renderGroups() {
+  const names = groupNames();
+  if (group && !names.includes(group)) group = "";
+  const bar = $("#groups");
+  const focused = bar.contains(document.activeElement) ? document.activeElement.dataset.group : null;
+  bar.hidden = !names.length;
+  bar.replaceChildren(...["", ...names].map((g) => {
+    const b = document.createElement("button");
+    b.className = "chip focusable";
+    b.dataset.group = g;
+    b.textContent = g === "" ? t("all") : g === OTHER ? t("other") : g;
+    b.setAttribute("aria-pressed", String(g === group));
+    b.addEventListener("click", () => selectGroup(g));
+    return b;
+  }));
+  if (focused != null) $$(".chip", bar).find((b) => b.dataset.group === focused)?.focus();
+}
+
+function selectGroup(g) {
+  group = g;
+  try { localStorage.setItem("magyartv.group", g); } catch {}
+  $$("#groups .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.group === g)));
+  renderGrid();
+}
+
+function renderGrid() {
+  shown = channels.map((_, i) => i).filter((i) => inGroup(channels[i], group));
+  $("#grid").replaceChildren(...shown.map((i) => tile(channels[i], i)));
 }
 
 async function loadChannels() {
@@ -140,7 +190,8 @@ async function loadChannels() {
     return;
   }
   const focused = document.activeElement?.dataset?.index;
-  $("#grid").replaceChildren(...channels.map(tile));
+  renderGroups();
+  renderGrid();
   if (focused !== undefined) $(`.tile[data-index="${focused}"]`)?.focus();
   fillChannelSelect();
   if (current >= 0) updateOsd();
@@ -176,8 +227,40 @@ function updateOsd() {
   }
 }
 
+// A channel the server last saw as down is checked again first, so we don't open a
+// player for a stream that isn't there. If it's back, play it; if not, say so on the tile.
+async function openChannel(i, tileEl) {
+  const ch = channels[i];
+  if (ch.health?.status !== "down") { play(i); return; }
+  const err = $(".err", tileEl);
+  err.textContent = t("checking");
+  try {
+    ch.health = await api(`/api/channels/${ch.id}/check`, { method: "POST" });
+  } catch (e) { err.textContent = `⚠ ${e.message}`; return; }
+  if (ch.health.status === "down") {
+    err.textContent = `⚠ ${t("down")}${ch.health.detail ? `: ${ch.health.detail}` : ""}`;
+    err.title = err.textContent;
+    return;
+  }
+  tileEl.classList.remove("down");
+  $(".dot", tileEl).className = "dot ok";
+  err.textContent = "";
+  play(i);
+}
+
+// Channel up/down stays inside the selected category (all channels if the one playing isn't in it).
+// and skips channels the server saw as down (unless that's all of them).
+function step(d) {
+  const list = shown.includes(current) ? shown : channels.map((_, i) => i);
+  const pos = list.indexOf(current);
+  for (let k = 1; k <= list.length; k++) {
+    const i = list[(pos + d * k + list.length * k) % list.length];
+    if (channels[i].health?.status !== "down" || k === list.length) { play(i); return; }
+  }
+}
+
 function play(i) {
-  current = (i + channels.length) % channels.length;
+  current = i;
   const ch = channels[current];
   stopPlayback();
   $("#player-error").textContent = "";
@@ -247,8 +330,8 @@ function toggleFullscreen() {
 }
 
 $("#btn-back").addEventListener("click", () => history.back());
-$("#btn-prev").addEventListener("click", () => play(current - 1));
-$("#btn-next").addEventListener("click", () => play(current + 1));
+$("#btn-prev").addEventListener("click", () => step(-1));
+$("#btn-next").addEventListener("click", () => step(1));
 $("#btn-full").addEventListener("click", toggleFullscreen);
 $("#btn-rec").addEventListener("click", async () => {
   const ch = channels[current];
@@ -296,14 +379,14 @@ document.addEventListener("keydown", (e) => {
 
   if (!player.hidden) {
     // Channel up/down while watching: arrows when focus is on the video area, or remote CH keys.
-    if (e.key === "ChannelUp" || e.key === "PageUp") { play(current - 1); e.preventDefault(); return; }
-    if (e.key === "ChannelDown" || e.key === "PageDown") { play(current + 1); e.preventDefault(); return; }
+    if (e.key === "ChannelUp" || e.key === "PageUp") { step(-1); e.preventDefault(); return; }
+    if (e.key === "ChannelDown" || e.key === "PageDown") { step(1); e.preventDefault(); return; }
     if (e.key === "f" || e.key === "F") { toggleFullscreen(); return; }
     if (e.key === "Escape" || e.key === "Backspace" || e.key === "GoBack" || e.key === "BrowserBack") {
       e.preventDefault(); history.back(); return;
     }
     if (player.classList.contains("idle") && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-      play(current + (e.key === "ArrowUp" ? -1 : 1)); e.preventDefault(); return;
+      step(e.key === "ArrowUp" ? -1 : 1); e.preventDefault(); return;
     }
   }
   if (KEY[e.key] && !(typing && (e.key === "ArrowLeft" || e.key === "ArrowRight"))) {

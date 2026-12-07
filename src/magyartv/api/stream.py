@@ -34,6 +34,7 @@ async def _upstream(request: Request, channel_id: str):
     except UnknownChannel as e:
         raise HTTPException(404, "unknown channel") from e
     except SourceError as e:
+        st.health.record(channel_id, False, f"could not resolve: {e}")
         raise HTTPException(502, f"could not resolve stream: {e}") from e
 
 
@@ -49,10 +50,14 @@ async def _proxy_playlist(request: Request, channel_id: str, url: str, headers: 
     try:
         r = await st.client.get(url, headers=headers, follow_redirects=True)
     except httpx.HTTPError as e:
+        st.health.record(channel_id, False, str(e) or type(e).__name__)
         raise HTTPException(502, f"upstream error: {e}") from e
     if r.status_code in (401, 403, 404, 410):
         # Signed upstream URLs expire; drop the cache so the next request re-resolves.
         st.resolver.invalidate(channel_id)
+    st.health.record(
+        channel_id, r.is_success, None if r.is_success else f"upstream returned {r.status_code}"
+    )
     if not r.is_success:
         raise HTTPException(502, f"upstream returned {r.status_code}")
     if "#EXTINF" in r.text:  # a media playlist: read its new segments ahead of the player

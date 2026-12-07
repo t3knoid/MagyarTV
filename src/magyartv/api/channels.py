@@ -37,11 +37,13 @@ async def list_channels(request: Request) -> list[dict]:
                 "id": ch.id,
                 "name": ch.name,
                 "number": ch.number,
+                "groups": list(ch.groups),
                 "logo": logo_url(request, ch),
                 "stream": absolute(request, f"/stream/{ch.id}/index.m3u8"),
                 "now": _prog(progs[0] if progs else None),
                 "next": _prog(progs[1] if len(progs) > 1 else None),
                 "error": st.resolver.last_error.get(ch.id),
+                "health": st.health.get(ch.id),
                 "geo_note": ch.geo_note,
             }
         )
@@ -62,6 +64,15 @@ async def reload_channels(request: Request) -> dict:
         "removed": diff.removed,
         "changed": diff.changed,
     }
+
+
+@router.post("/api/channels/{channel_id}/check")
+async def check_channel(channel_id: str, request: Request) -> dict:
+    """Check now whether the channel's stream is reachable (fetches its playlist only)."""
+    st = state(request)
+    if st.registry.get(channel_id) is None:
+        raise HTTPException(404, "unknown channel")
+    return {"id": channel_id, **await st.health.check(channel_id)}
 
 
 @router.post("/api/channels/{channel_id}/refresh")

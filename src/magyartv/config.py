@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     # Read-ahead cache for proxied live streams (segcache.py): memory cap in MB, 0 = off.
     segment_cache_mb: int = 256
 
+    # Stream availability: fetch every channel's playlist this often (0 = off), with
+    # this timeout. Drives the up/down dot in the web player.
+    health_check_minutes: float = 10
+    health_check_timeout: float = 8.0
+
     # EPG
     epg_urls: list[str] = []  # XMLTV sources (.xml or .xml.gz)
     epg_refresh_hours: int = 6
