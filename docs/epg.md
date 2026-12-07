@@ -50,7 +50,7 @@ magyartv guide           # fetch once, print program count and what's on now per
      > tests/fixtures/mediaklikk_guide_m1_$(date +%Y%m%d).html
    ```
 
-2. Add a test for it in `tests/test_guide_mediaklikk.py`, then fix `src/magyartv/epg/mediaklikk.py`.
+2. Add a test for it in `tests/test_guide_mediaklikk.py` and watch it fail, then fix `src/magyartv/epg/mediaklikk.py`. Guide responses don't contain the viewer's IP, so they can be committed as saved. See [Writing tests and fixtures](development.md#writing-tests-and-fixtures).
 
 ## 2. External XMLTV feeds (for other channels)
 

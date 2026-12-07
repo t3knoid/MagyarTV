@@ -110,7 +110,7 @@ Version 0.2 is a full rewrite. The program guide for the MTVA channels comes fro
 | --- | --- | --- | --- | --- |
 | 1 | M1 | mediaklikk | mediaklikk | |
 | 2 | M2 | mediaklikk | mediaklikk | |
-| 4 | M4 Sport | mediaklikk | mediaklikk | disabled: geo-restricted to Hungary |
+| 4 | M4 Sport | mediaklikk | mediaklikk | |
 | 5 | M5 | mediaklikk | mediaklikk | |
 | 6 | Duna | mediaklikk | mediaklikk | |
 | 7 | Duna World | mediaklikk | mediaklikk | |
