@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1116">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>MagyarTV</title>
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/favicon.ico">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Magyar<span>TV</span></h1>
+    <nav>
+      <button class="nav focusable" data-view="channels" aria-current="page" data-i18n="channels">Csatornák</button>
+      <button class="nav focusable" data-view="recordings" data-i18n="recordings">Felvételek</button>
+    </nav>
+    <time id="clock" aria-hidden="true"></time>
+  </header>
+
+  <main>
+    <section id="view-channels" class="view">
+      <ul id="grid" class="grid" aria-label="Channels"></ul>
+      <p id="grid-status" class="status" role="status"></p>
+    </section>
+
+    <section id="view-recordings" class="view" hidden>
+      <h2 data-i18n="newRecording">Új felvétel</h2>
+      <form id="schedule-form" class="card form">
+        <label><span data-i18n="channel">Csatorna</span> <select name="channel_id" class="focusable" required></select></label>
+        <label><span data-i18n="title">Cím</span> <input name="title" class="focusable" placeholder="optional"></label>
+        <fieldset class="mode">
+          <label><input type="radio" name="mode" value="once" checked class="focusable"> <span data-i18n="once">Egyszeri</span></label>
+          <label><input type="radio" name="mode" value="repeat" class="focusable"> <span data-i18n="repeat">Ismétlődő</span></label>
+        </fieldset>
+        <label data-mode="once"><span data-i18n="start">Kezdés</span> <input type="datetime-local" name="start_dt" class="focusable"></label>
+        <label data-mode="repeat" hidden><span data-i18n="start">Kezdés</span> <input type="time" name="start_time" class="focusable"></label>
+        <fieldset data-mode="repeat" class="days" hidden>
+          <legend data-i18n="days">Napok</legend>
+        </fieldset>
+        <label><span data-i18n="durationMin">Hossz (perc)</span> <input type="number" name="duration" min="1" max="1440" value="60" class="focusable" required></label>
+        <button type="submit" class="btn focusable" data-i18n="schedule">Ütemezés</button>
+        <p class="form-error" role="alert"></p>
+      </form>
+
+      <h2 data-i18n="schedules">Ütemezések</h2>
+      <ul id="schedules" class="list"></ul>
+
+      <h2 data-i18n="recordings">Felvételek</h2>
+      <ul id="recordings" class="list"></ul>
+    </section>
+  </main>
+
+  <div id="player" class="player" hidden>
+    <video id="video" playsinline x-webkit-airplay="allow" controls></video>
+    <div id="osd" class="osd">
+      <div class="osd-top">
+        <img id="osd-logo" alt="">
+        <div>
+          <div id="osd-name" class="osd-name"></div>
+          <div id="osd-now" class="osd-now"></div>
+          <div id="osd-next" class="osd-next"></div>
+        </div>
+      </div>
+      <div class="osd-bottom">
+      <div class="osd-actions">
+        <button id="btn-back" class="btn focusable" title="Esc" data-i18n="back">← Vissza</button>
+        <button id="btn-prev" class="btn focusable" title="↑">▲</button>
+        <button id="btn-next" class="btn focusable" title="↓">▼</button>
+        <button id="btn-rec" class="btn focusable">● REC 60′</button>
+        <button id="btn-full" class="btn focusable" title="F">⛶</button>
+      </div>
+      <div id="player-error" class="player-error" role="alert"></div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="login">
+    <form method="dialog" id="login-form">
+      <h2 data-i18n="login">Belépés</h2>
+      <p data-i18n="loginHelp">Ez a szerver tokent kér.</p>
+      <input name="token" type="password" autocomplete="current-password" class="focusable" required>
+      <button class="btn focusable">OK</button>
+    </form>
+  </dialog>
+
+  <script src="/static/vendor/hls.min.js" defer></script>
+  <script src="/static/app.js" type="module"></script>
+</body>
+</html>

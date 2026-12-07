@@ -1,0 +1,74 @@
+# HTTP API
+
+Interactive docs: `/docs` (Swagger UI) and `/openapi.json`.
+
+If `MAGYARTV_ACCESS_TOKEN` is set, every endpoint below except `/healthz` needs the token:
+`Authorization: Bearer <token>`, `?token=<token>`, or the cookie set by
+`GET /login?token=<token>&next=/`.
+
+## Playback
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/playlist.m3u` | M3U playlist of enabled channels, with `url-tvg`, `tvg-id`, `tvg-chno`, `tvg-logo` |
+| GET | `/epg.xml` | XMLTV for enabled channels, next `epg_days` days |
+| GET | `/stream/{id}/index.m3u8` | Rewritten upstream playlist (or 302 to upstream when `proxy_mode=never`) |
+| GET | `/stream/{id}/playlist?u&s` | Rewritten variant playlist (signed) |
+| GET | `/stream/{id}/segment?u&s` | Proxied segment/key bytes (signed; passes `Range`) |
+
+Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream failure → `502`.
+
+## Channels and guide
+
+`GET /api/channels`
+
+```json
+[{
+  "id": "m1", "name": "M1", "number": 1,
+  "logo": "http://host/static/icons/channels/m1.png",
+  "stream": "http://host/stream/m1/index.m3u8",
+  "now":  {"title": "Híradó", "start": "2026-12-07T18:00:00+00:00", "stop": "…", "description": null, "category": null},
+  "next": {"title": "…", "start": "…", "stop": "…", "description": null, "category": null},
+  "error": null,
+  "geo_note": null
+}]
+```
+
+`POST /api/channels/{id}/refresh`: re-resolve now, ignoring the cache.
+→ `{"id": "m1", "upstream": "https://…/index.m3u8"}` or `502` with the reason.
+
+`GET /api/epg/{id}?hours=24`: programs for one channel (max 168 hours).
+
+## Recording
+
+`GET /api/schedules` → list of schedules with `next_start`.
+
+`POST /api/schedules`
+
+```json
+// one-off (server-local time)
+{"channel_id": "m1", "title": "Film", "start_time": "2026-12-24T20:00", "duration_minutes": 120}
+// weekly
+{"channel_id": "duna", "title": "Hazajáró", "start_time": "19:30", "duration_minutes": 45, "weekdays": ["sat"]}
+```
+
+`DELETE /api/schedules/{id}`
+
+`GET /api/recordings` → latest 200 recordings: `status` is `recording | done | failed | cancelled`,
+plus `size_bytes`, `error`, and `download` (URL or null).
+
+`POST /api/recordings` `{"channel_id": "m1", "duration_minutes": 60, "title": ""}`: start now.
+
+`POST /api/recordings/{id}/cancel`, `GET /api/recordings/{id}/file`, `DELETE /api/recordings/{id}`
+(also deletes the file).
+
+## Health
+
+`GET /healthz` (never needs a token)
+
+```json
+{"status": "ok", "version": "0.2.0", "channels": 7,
+ "epg_last_refresh": "2026-12-07T11:00:02+00:00", "epg_error": null,
+ "guide": {"m1": {"source": "mediaklikk", "programs": 212, "error": null}},
+ "resolve_errors": {"m1": "no .m3u8 URL found in mediaklikk player page"}}
+```

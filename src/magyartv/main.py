@@ -1,0 +1,117 @@
+"""FastAPI application factory."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import httpx
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import __version__
+from .api import channels as channels_api
+from .api import recordings as recordings_api
+from .api import stream as stream_api
+from .api.deps import COOKIE, AppState, state, token_ok
+from .channels import ChannelRegistry
+from .config import Settings, get_settings
+from .db import Database
+from .epg import EPG
+from .recordings import Recorder
+from .resolver import Resolver
+
+log = logging.getLogger("magyartv")
+STATIC = Path(__file__).parent / "web" / "static"
+
+
+async def _epg_loop(st: AppState) -> None:
+    while True:
+        await st.epg.refresh(st.settings.epg_urls, st.settings.epg_days)
+        await asyncio.sleep(st.settings.epg_refresh_hours * 3600)
+
+
+def create_app(settings: Settings | None = None, *, background: bool = True) -> FastAPI:
+    settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        client = httpx.AsyncClient(
+            timeout=settings.http_timeout,
+            headers={"User-Agent": settings.user_agent},
+            limits=httpx.Limits(max_connections=50),
+        )
+        registry = ChannelRegistry.from_file(settings.channels_file)
+        db = Database(settings.db_path)
+        resolver = Resolver(registry, client, settings.resolve_ttl_seconds)
+        st = AppState(
+            settings=settings,
+            registry=registry,
+            client=client,
+            resolver=resolver,
+            db=db,
+            epg=EPG(db, registry, client),
+            recorder=Recorder(db, resolver, settings),
+        )
+        app.state.mtv = st
+        tasks = []
+        if background:
+            tasks = [
+                asyncio.create_task(st.recorder.run_scheduler(), name="scheduler"),
+                asyncio.create_task(_epg_loop(st), name="epg"),
+            ]
+        try:
+            yield
+        finally:
+            await st.recorder.shutdown()
+            for t in tasks:
+                t.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await t
+            await client.aclose()
+            db.close()
+
+    app = FastAPI(title="MagyarTV", version=__version__, lifespan=lifespan)
+
+    @app.get("/healthz", include_in_schema=False)
+    async def healthz(request: Request) -> dict:
+        st = state(request)
+        return {
+            "status": "ok",
+            "version": __version__,
+            "channels": len(st.registry.all()),
+            "epg_last_refresh": st.epg.last_refresh.isoformat() if st.epg.last_refresh else None,
+            "epg_error": st.epg.last_error,
+            "guide": st.epg.channel_status,
+            "resolve_errors": st.resolver.last_error,
+        }
+
+    @app.get("/login", include_in_schema=False)
+    async def login(token: str, request: Request, next: str = "/"):
+        if not token_ok(state(request).settings, token):
+            return JSONResponse({"detail": "invalid token"}, status_code=401)
+        target = next if next.startswith("/") and not next.startswith("//") else "/"
+        resp = RedirectResponse(target, status_code=303)
+        resp.set_cookie(COOKIE, token, httponly=True, samesite="lax", max_age=60 * 60 * 24 * 365)
+        return resp
+
+    app.include_router(channels_api.router)
+    app.include_router(stream_api.router)
+    app.include_router(recordings_api.router)
+
+    @app.get("/", include_in_schema=False)
+    async def index() -> FileResponse:
+        return FileResponse(STATIC / "index.html")
+
+    @app.get("/sw.js", include_in_schema=False)
+    async def service_worker() -> FileResponse:
+        # Served from the root so its scope covers the whole app.
+        return FileResponse(STATIC / "sw.js", media_type="text/javascript")
+
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    return app

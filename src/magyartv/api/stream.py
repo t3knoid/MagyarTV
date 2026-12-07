@@ -1,0 +1,104 @@
+"""HLS proxy.
+
+``/stream/{id}/index.m3u8`` resolves the channel, fetches the upstream playlist with
+the headers it needs, and rewrites every URI to point back here with a signed
+``u``/``s`` pair. Browsers then play it same-origin (no CORS, no Referer problems).
+"""
+
+from __future__ import annotations
+
+import logging
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse, StreamingResponse
+from starlette.background import BackgroundTask
+
+from ..hls import decode_url, rewrite_playlist
+from ..resolver import UnknownChannel
+from ..sources import SourceError
+from .deps import link_params, require_auth, state
+
+log = logging.getLogger(__name__)
+router = APIRouter(prefix="/stream/{channel_id}", dependencies=[Depends(require_auth)])
+
+M3U8 = "application/vnd.apple.mpegurl"
+_PASS_HEADERS = ("content-type", "content-length", "cache-control")
+
+
+async def _upstream(request: Request, channel_id: str):
+    st = state(request)
+    try:
+        return st, await st.resolver.resolve(channel_id)
+    except UnknownChannel as e:
+        raise HTTPException(404, "unknown channel") from e
+    except SourceError as e:
+        raise HTTPException(502, f"could not resolve stream: {e}") from e
+
+
+def _verified(request: Request, channel_id: str, u: str, s: str) -> str:
+    url = decode_url(state(request).settings.signing_key, channel_id, u, s)
+    if url is None:
+        raise HTTPException(403, "bad signature")
+    return url
+
+
+async def _proxy_playlist(request: Request, channel_id: str, url: str, headers: dict) -> Response:
+    st = state(request)
+    try:
+        r = await st.client.get(url, headers=headers, follow_redirects=True)
+    except httpx.HTTPError as e:
+        raise HTTPException(502, f"upstream error: {e}") from e
+    if r.status_code in (401, 403, 404, 410):
+        # Signed upstream URLs expire; drop the cache so the next request re-resolves.
+        st.resolver.invalidate(channel_id)
+    if not r.is_success:
+        raise HTTPException(502, f"upstream returned {r.status_code}")
+    body = rewrite_playlist(
+        r.text,
+        str(r.url),
+        key=st.settings.signing_key,
+        channel_id=channel_id,
+        proxy_base=f"/stream/{channel_id}",
+        extra=link_params(request),
+    )
+    return Response(body, media_type=M3U8, headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/index.m3u8")
+async def index(channel_id: str, request: Request) -> Response:
+    st, stream = await _upstream(request, channel_id)
+    if st.settings.proxy_mode == "never":
+        return RedirectResponse(stream.url, status_code=302)
+    return await _proxy_playlist(request, channel_id, stream.url, stream.headers)
+
+
+@router.get("/playlist")
+async def sub_playlist(channel_id: str, u: str, s: str, request: Request) -> Response:
+    url = _verified(request, channel_id, u, s)  # check before touching upstream
+    _, stream = await _upstream(request, channel_id)
+    return await _proxy_playlist(request, channel_id, url, stream.headers)
+
+
+@router.get("/segment")
+async def segment(channel_id: str, u: str, s: str, request: Request) -> Response:
+    url = _verified(request, channel_id, u, s)  # check before touching upstream
+    st, stream = await _upstream(request, channel_id)
+    headers = dict(stream.headers)
+    if rng := request.headers.get("range"):
+        headers["Range"] = rng
+    req = st.client.build_request("GET", url, headers=headers)
+    try:
+        r = await st.client.send(req, stream=True, follow_redirects=True)
+    except httpx.HTTPError as e:
+        raise HTTPException(502, f"upstream error: {e}") from e
+    if r.status_code >= 400:
+        await r.aclose()
+        raise HTTPException(502, f"upstream returned {r.status_code}")
+    passed = {k: v for k, v in r.headers.items() if k.lower() in _PASS_HEADERS}
+    return StreamingResponse(
+        r.aiter_raw(),
+        status_code=r.status_code,
+        headers=passed,
+        background=BackgroundTask(r.aclose),
+    )

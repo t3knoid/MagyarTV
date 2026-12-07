@@ -1,0 +1,60 @@
+"""Runtime settings, read from environment variables prefixed ``MAGYARTV_`` or a ``.env`` file."""
+
+from __future__ import annotations
+
+import secrets
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="MAGYARTV_", env_file=".env", extra="ignore")
+
+    # Paths
+    channels_file: Path = Path("channels.yaml")
+    data_dir: Path = Path("data")
+    recordings_dir: Path | None = None  # defaults to <data_dir>/recordings
+
+    # Access control. When set, every request except /healthz needs the token
+    # (Bearer header, ?token= query or the cookie set by /login).
+    access_token: str | None = None
+    # Signs proxied segment URLs so /stream can't be used as an open proxy.
+    # Generated per process when unset, which invalidates old links on restart.
+    signing_key: str = Field(default_factory=lambda: secrets.token_urlsafe(32))
+
+    # Upstream fetching
+    user_agent: str = (
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0 Safari/537.36"
+    )
+    http_timeout: float = 15.0
+    resolve_ttl_seconds: int = 1800  # stream URLs are signed and expire; re-resolve after this
+
+    # Proxy mode: "always" routes video through this server (needed for browsers,
+    # since upstream lacks CORS and wants a Referer); "never" hands out upstream URLs.
+    proxy_mode: str = "always"
+
+    # EPG
+    epg_urls: list[str] = []  # XMLTV sources (.xml or .xml.gz)
+    epg_refresh_hours: int = 6
+    epg_days: int = 3
+
+    # Recording
+    ffmpeg_path: str = "ffmpeg"
+    scheduler_interval_seconds: int = 30
+
+    @property
+    def recordings_path(self) -> Path:
+        return self.recordings_dir or self.data_dir / "recordings"
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "magyartv.sqlite3"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

@@ -1,0 +1,79 @@
+# Architecture
+
+```
+            ┌──────────────── MagyarTV (FastAPI, one process) ────────────────┐
+ phone /    │                                                                  │
+ TV browser ─▶ /  (static PWA) ── /api/channels ──┐                           │
+            │                                     │                           │
+ TiviMate / ─▶ /playlist.m3u  /epg.xml ───────────┤                           │
+ Kodi / VLC │                                     ▼                           │
+            │   /stream/{id}/index.m3u8 ──▶ Resolver ──▶ Source plug-in ──────┼──▶ player.mediaklikk.hu
+            │   /stream/{id}/playlist   ─┐   (TTL cache)  (mediaklikk, direct, │    citytv.hu, …
+            │   /stream/{id}/segment    ─┴─▶ HLS proxy (signed URLs) ─────────┼──▶ CDN (m3u8 + .ts)
+            │                                                                  │
+            │   Recorder loop (30 s) ──▶ ffmpeg -c copy ──▶ /data/recordings   │
+            │   EPG loop (6 h) ──▶ mediaklikk guide + XMLTV URLs ──▶ programs │
+            └──────────────────────────── SQLite /data/magyartv.sqlite3 ───────┘
+```
+
+## Request flow: watching a channel
+
+1. The browser loads `/` and calls `GET /api/channels` (list + now/next from SQLite).
+2. Picking a channel sets the `<video>` source to `/stream/m1/index.m3u8`.
+3. The stream router asks the **Resolver** for `m1`. On a cache miss it runs the channel's
+   **Source** (`MediaklikkSource`), which fetches the player page and extracts the HLS URL
+   and the headers upstream wants (Referer).
+4. The router fetches that upstream playlist and **rewrites** every URI (variant playlists,
+   segments, keys) to `/stream/m1/playlist?u=…&s=…` or `/stream/m1/segment?u=…&s=…`, where
+   `u` is the base64 URL and `s` an HMAC over channel + URL.
+5. hls.js (or Safari's native player) follows those URLs. Each request is signature-checked,
+   then fetched from upstream with the stored headers and streamed back.
+
+Because everything is same-origin, the browser never needs CORS from the broadcaster and
+never has to send a Referer it isn't allowed to set.
+
+## Why a proxy
+
+The mediaklikk CDN URLs are signed and time-limited, want a specific Referer, and don't send
+CORS headers. IPTV apps can usually cope (Kodi and VLC can send headers), but browsers can't.
+`MAGYARTV_PROXY_MODE=never` turns the proxy off and redirects to upstream, which suits a
+setup that only uses IPTV apps on a weak server.
+
+## Caching and expiry
+
+- Resolved URLs are cached for `MAGYARTV_RESOLVE_TTL_SECONDS` (30 min by default).
+- When upstream answers 401/403/404/410, the cache entry is dropped.
+- When the web player gets a fatal network error, it calls
+  `POST /api/channels/{id}/refresh` and reloads the stream.
+
+## Recording
+
+`Recorder.run_scheduler()` wakes every `scheduler_interval_seconds`, finds schedules whose
+slot is active now and hasn't been started (`last_run`), and starts
+`ffmpeg -i <best variant> -t <remaining> -c copy -f mpegts`. A recording that starts late
+records only the remaining time. One-off schedules disable themselves after starting.
+Recordings still marked `recording` at startup are marked failed (the process died).
+
+## Storage
+
+One SQLite file (`/data/magyartv.sqlite3`, WAL mode):
+
+| Table | Holds |
+|---|---|
+| `programs` | EPG rows, UTC, pruned 12 h after they end |
+| `schedules` | recording schedules |
+| `recordings` | recording history and file paths |
+
+Migrations are SQL strings in `db.MIGRATIONS`, tracked with `PRAGMA user_version`.
+
+## What came from the old projects
+
+| Old | New |
+|---|---|
+| `MediaKlikk.cs` channel list + `script[3]` parsing | `channels.yaml` + `sources/mediaklikk.py` |
+| Hourly HTML cache in `%TEMP%` | `Resolver` TTL cache |
+| genmagyartvm3u Django view building an M3U string | `playlist.py` + `/playlist.m3u` |
+| Hard-coded `02.m3u8` "high res" variant | `hls.best_variant` by bandwidth |
+| `TVGuide.cs` scraping tv.animare.hu into SQLite | `epg/mediaklikk.py` scraping MTVA's own guide into SQLite, plus optional XMLTV import |
+| Recording schedules in the Windows registry + Quartz | `schedules` table + `Recorder` loop |
+| VLC.DotNet WinForms player | hls.js web player |

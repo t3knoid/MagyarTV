@@ -1,0 +1,15 @@
+services:
+  magyartv:
+    build: .
+    image: magyartv:latest
+    container_name: magyartv
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      TZ: ${TZ:-America/New_York}   # schedules use this zone
+    volumes:
+      - ./data:/data
+      # Override the channel list without rebuilding:
+      # - ./channels.yaml:/app/channels.yaml:ro
