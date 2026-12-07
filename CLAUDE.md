@@ -40,6 +40,7 @@ src/magyartv/
   sources/                    one module per upstream site; SOURCES registry in __init__
   resolver.py                 channel → ResolvedStream, TTL cache, per-channel lock
   hls.py                      variant parsing, HMAC signing, playlist URI rewriting
+  segcache.py                 proxy read-ahead: follows live playlists, prefetches + shares segments in memory
   playlist.py                 M3U rendering
   discover.py                 `magyartv discover`: find .m3u8 URLs, test them end to end, write channels.yaml entries
   epg/                        EPG store/refresh (__init__), native scrapers (mediaklikk.py), XMLTV parse/render (xmltv.py)
@@ -56,7 +57,9 @@ docs/                         user and developer docs
 
 - **Sources are isolated.** Each site's parsing lives in its own `Source` subclass. When a site changes, fix only that module, starting from a saved fixture and a failing test.
 - **The proxy signs URLs.** `hls.rewrite_playlist` turns every URI into `/stream/{id}/(playlist|segment)?u=<b64url>&s=<hmac>`. Routes verify the signature *before* resolving or fetching anything. Never add a route that fetches an unsigned URL.
+- **The proxy reads ahead.** When `_proxy_playlist` serves a live media playlist it calls `segments.watch()`, which polls that playlist upstream and prefetches new segments into `SegmentCache`; `/segment` serves from it (Range requests and `segment_cache_mb=0` pass through). The watcher only fetches the playlist the proxy was already serving and segments listed in it, the same URLs the proxy would sign. Keep it that way.
 - **Upstream URLs expire.** The resolver caches for `resolve_ttl_seconds`. A 401/403/404/410 from upstream calls `resolver.invalidate()`; the web player then calls `POST /api/channels/{id}/refresh` and reloads.
+- **Channels reload live.** `AppState.reload_channels()` (`POST /api/channels/reload`, SIGHUP) swaps the list inside the one `ChannelRegistry` that the resolver, EPG and routes share. Never cache channels or copy the registry elsewhere; look channels up through it each time.
 - **Auth is optional but global.** If `MAGYARTV_ACCESS_TOKEN` is set, every router depends on `require_auth` (Bearer header, `?token=`, or cookie from `/login`). `/healthz` and static files stay open. When the caller used `?token=`, generated links repeat it, because IPTV apps can't hold cookies.
 - **Times.** EPG rows are stored as UTC ISO strings. Recording schedules use server-local time (`TZ` in Docker): one-off = ISO datetime, repeating = `HH:MM` + weekday bitmask (Mon=1 … Sun=64).
 - **DB migrations** are SQL strings in `db.MIGRATIONS`, applied by `PRAGMA user_version`. Append a new string; never edit an old one.

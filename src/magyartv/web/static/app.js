@@ -102,12 +102,21 @@ function tile(ch, i) {
   b.className = "tile focusable";
   b.dataset.index = i;
   b.innerHTML = `
-    <div class="logo">${ch.logo ? `<img alt="" loading="lazy">` : `<span class="fallback"></span>`}</div>
+    <div class="logo">${ch.logo ? `<img alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="fallback"></span>`}</div>
     <div class="name"><span class="num"></span><span class="label"></span></div>
     <div class="now"></div><div class="bar"><i></i></div><div class="next"></div>
     <div class="err"></div>`;
-  if (ch.logo) $("img", b).src = ch.logo;
-  else $(".fallback", b).textContent = ch.name;
+  const nameInstead = (img) => {
+    const span = document.createElement("span");
+    span.className = "fallback";
+    span.textContent = ch.name;
+    img.replaceWith(span);
+  };
+  if (ch.logo) {
+    const img = $("img", b);
+    img.addEventListener("error", () => nameInstead(img), { once: true });
+    img.src = ch.logo;
+  } else $(".fallback", b).textContent = ch.name;
   $(".num", b).textContent = ch.number;
   $(".label", b).textContent = ch.name;
   $(".now", b).textContent = ch.now ? `${fmtTime(ch.now.start)} ${ch.now.title}` : t("noGuide");
@@ -151,8 +160,11 @@ function stopPlayback() {
 function updateOsd() {
   const ch = channels[current];
   if (!ch) return;
-  $("#osd-logo").src = ch.logo || "";
-  $("#osd-logo").hidden = !ch.logo;
+  const logo = $("#osd-logo");
+  logo.onerror = () => (logo.hidden = true); // a remote logo URL that's gone
+  logo.hidden = !ch.logo;
+  if (ch.logo) logo.src = ch.logo;
+  else logo.removeAttribute("src");
   $("#osd-name").textContent = `${ch.number}  ${ch.name}`;
   $("#osd-now").textContent = ch.now ? `${fmtTime(ch.now.start)}–${fmtTime(ch.now.stop)}  ${ch.now.title}` : "";
   $("#osd-next").textContent = ch.next ? `${t("next")}: ${fmtTime(ch.next.start)} ${ch.next.title}` : "";

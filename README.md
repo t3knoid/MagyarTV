@@ -116,4 +116,4 @@ Version 0.2 is a full rewrite. The program guide for the MTVA channels comes fro
 | 7 | Duna World | mediaklikk | mediaklikk | |
 | 8 | City TV | direct | XMLTV feed (optional) | |
 
-Add or change channels in [`channels.yaml`](channels.yaml). To add one from a web page or a stream URL you already have, `magyartv discover <url> --add` checks that it really plays and writes the entry for you ([docs/sources.md](docs/sources.md#adding-a-channel-with-magyartv-discover)).
+Add or change channels in [`channels.yaml`](channels.yaml). To add one from a web page or a stream URL you already have, `magyartv discover <url> --add` checks that it really plays and writes the entry for you ([docs/sources.md](docs/sources.md#adding-a-channel-with-magyartv-discover)). `POST /api/channels/reload` (or `SIGHUP`) picks up the edited file without a restart ([docs/configuration.md](docs/configuration.md#reloading-without-a-restart)).

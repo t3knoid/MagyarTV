@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
+from ..channels import ChannelConfigError
 from ..epg import xmltv
 from ..playlist import render_m3u
 from ..sources import SourceError
@@ -45,6 +46,22 @@ async def list_channels(request: Request) -> list[dict]:
             }
         )
     return out
+
+
+@router.post("/api/channels/reload")
+async def reload_channels(request: Request) -> dict:
+    """Re-read channels.yaml without restarting. A bad file is rejected and changes nothing."""
+    st = state(request)
+    try:
+        diff = st.reload_channels()
+    except (ChannelConfigError, OSError) as e:
+        raise HTTPException(400, f"{st.settings.channels_file}: {e}") from e
+    return {
+        "channels": len(st.registry.all()),
+        "added": diff.added,
+        "removed": diff.removed,
+        "changed": diff.changed,
+    }
 
 
 @router.post("/api/channels/{channel_id}/refresh")

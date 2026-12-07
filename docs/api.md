@@ -32,6 +32,10 @@ Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream fail
 }]
 ```
 
+`logo` is `null` when the channel has none, and is the URL from `channels.yaml` unchanged when that's an image URL rather than a bundled file.
+
+`POST /api/channels/reload`: re-read `channels.yaml` without restarting. → `{"channels": 7, "added": ["max4"], "removed": [], "changed": ["m1"]}` (`channels` counts enabled channels). If the file is missing or invalid → `400` with the reason, and the old channels stay. Sending `SIGHUP` to the process does the same thing. See [configuration.md](configuration.md#reloading-without-a-restart).
+
 `POST /api/channels/{id}/refresh`: re-resolve now, ignoring the cache. → `{"id": "m1", "upstream": "https://…/index.m3u8"}` or `502` with the reason.
 
 `GET /api/epg/{id}?hours=24`: programs for one channel (max 168 hours).
@@ -68,5 +72,9 @@ Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream fail
  "epg_last_refresh": "2026-12-07T11:00:02+00:00", "epg_error": null,
  "guide": {"m1": {"source": "mediaklikk", "programs": 212, "error": null}},
  "resolve_errors": {"m1": "no .m3u8 URL found in mediaklikk player page"},
- "ffmpeg": true}
+ "ffmpeg": true,
+ "segment_cache": {"enabled": true, "segments": 9, "mb": 3.7, "max_mb": 256, "watching": ["m1"],
+                   "hits": 6, "misses": 10, "joined": 1, "prefetched": 9}}
 ```
+
+`segment_cache` describes the [read-ahead cache](architecture.md#read-ahead-segment-cache): `misses` counts upstream downloads, `prefetched` how many of those the read-ahead made, `hits` segment requests answered from memory, and `joined` requests that waited for a download already under way.

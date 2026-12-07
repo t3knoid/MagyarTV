@@ -64,3 +64,8 @@ class Resolver:
 
     def invalidate(self, channel_id: str) -> None:
         self._cache.pop(channel_id, None)
+
+    def forget(self, channel_id: str) -> None:
+        """Drop everything known about a channel, after channels.yaml changed or removed it."""
+        self._cache.pop(channel_id, None)
+        self.last_error.pop(channel_id, None)

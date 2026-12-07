@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     # Proxy mode: "always" routes video through this server (needed for browsers,
     # since upstream lacks CORS and wants a Referer); "never" hands out upstream URLs.
     proxy_mode: str = "always"
+    # Read-ahead cache for proxied live streams (segcache.py): memory cap in MB, 0 = off.
+    segment_cache_mb: int = 256
 
     # EPG
     epg_urls: list[str] = []  # XMLTV sources (.xml or .xml.gz)

@@ -4,6 +4,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from magyartv.channels import ChannelConfigError, parse_channels
 from magyartv.main import create_app
 
 from .conftest import fixture_text
@@ -31,6 +32,81 @@ def test_channels_lists_enabled_only(settings, tmp_path):
         ids = [ch["id"] for ch in c.get("/api/channels").json()]
         assert ids == ["shown"]
         assert "hidden" not in c.get("/playlist.m3u").text
+
+
+def test_logo_file_or_url(settings, tmp_path):
+    settings.channels_file = tmp_path / "channels.yaml"
+    settings.channels_file.write_text(
+        "channels:\n"
+        "  - {id: a, name: A, source: direct, url: 'https://a.hu/x.m3u8', logo: a.png}\n"
+        "  - {id: b, name: B, source: direct, url: 'https://b.hu/x.m3u8',"
+        " logo: 'https://b.hu/logo.png'}\n"
+        "  - {id: c, name: C, source: direct, url: 'https://c.hu/x.m3u8'}\n",
+        encoding="utf-8",
+    )
+    with TestClient(create_app(settings, background=False)) as c:
+        logos = {ch["id"]: ch["logo"] for ch in c.get("/api/channels").json()}
+        assert logos == {
+            "a": "http://testserver/static/icons/channels/a.png",
+            "b": "https://b.hu/logo.png",
+            "c": None,
+        }
+        assert 'tvg-logo="https://b.hu/logo.png"' in c.get("/playlist.m3u").text
+        assert '<icon src="https://b.hu/logo.png"' in c.get("/epg.xml").text
+
+
+@pytest.mark.parametrize("logo", ["../secret.png", "dir/a.png", "ftp://x.hu/a.png", "''", "3"])
+def test_logo_rejects_paths_and_other_schemes(logo):
+    with pytest.raises(ChannelConfigError, match="logo must be"):
+        parse_channels(f"channels:\n  - {{id: a, name: A, source: direct, url: u, logo: {logo}}}\n")
+
+
+def _direct(cid: str, url: str) -> str:
+    return f"  - {{id: {cid}, name: {cid.upper()}, source: direct, url: '{url}'}}\n"
+
+
+def test_reload_channels(settings, tmp_path, respx_mock):
+    f = settings.channels_file = tmp_path / "channels.yaml"
+    f.write_text(
+        "channels:\n" + _direct("a", "https://a.hu/1.m3u8") + _direct("b", "https://b.hu/x.m3u8"),
+        encoding="utf-8",
+    )
+    respx_mock.get("https://a.hu/1.m3u8").respond(200, text="#EXTM3U\n")
+    respx_mock.get("https://a.hu/2.m3u8").respond(200, text="#EXTM3U\n")
+    with TestClient(create_app(settings, background=False)) as c:
+        assert c.post("/api/channels/a/refresh").json()["upstream"] == "https://a.hu/1.m3u8"
+
+        # a's URL changes, b goes, c arrives.
+        f.write_text(
+            "channels:\n"
+            + _direct("a", "https://a.hu/2.m3u8")
+            + _direct("c", "https://c.hu/x.m3u8"),
+            encoding="utf-8",
+        )
+        r = c.post("/api/channels/reload")
+        assert r.status_code == 200
+        assert r.json() == {"channels": 2, "added": ["c"], "removed": ["b"], "changed": ["a"]}
+        assert [ch["id"] for ch in c.get("/api/channels").json()] == ["a", "c"]
+        assert c.get("/stream/b/index.m3u8").status_code == 404
+        # The cached URL for a was dropped, so the stream now comes from the new one.
+        assert c.get("/stream/a/index.m3u8").status_code == 200
+        assert respx_mock.calls.last.request.url == "https://a.hu/2.m3u8"
+
+        # Nothing changed: an empty diff.
+        assert c.post("/api/channels/reload").json()["changed"] == []
+
+
+def test_reload_channels_rejects_bad_file(settings, tmp_path):
+    f = settings.channels_file = tmp_path / "channels.yaml"
+    f.write_text("channels:\n" + _direct("a", "https://a.hu/1.m3u8"), encoding="utf-8")
+    with TestClient(create_app(settings, background=False)) as c:
+        f.write_text("channels:\n" + _direct("a", "x") + _direct("a", "y"), encoding="utf-8")
+        r = c.post("/api/channels/reload")
+        assert r.status_code == 400
+        assert "duplicate channel id 'a'" in r.json()["detail"]
+        f.unlink()
+        assert c.post("/api/channels/reload").status_code == 400
+        assert [ch["id"] for ch in c.get("/api/channels").json()] == ["a"]
 
 
 def test_playlist(client):

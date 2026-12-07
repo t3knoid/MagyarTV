@@ -2,22 +2,26 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
-from dataclasses import dataclass
+import logging
+from dataclasses import dataclass, field
 from urllib.parse import urlencode
 
 import httpx
 from fastapi import HTTPException, Request
 
-from ..channels import ChannelRegistry
+from ..channels import ChannelDiff, ChannelRegistry, is_url, load_channels
 from ..config import Settings
 from ..db import Database
 from ..epg import EPG
 from ..models import Channel
 from ..recordings import Recorder
 from ..resolver import Resolver
+from ..segcache import SegmentCache
 
 COOKIE = "magyartv_token"
+log = logging.getLogger("magyartv")
 
 
 @dataclass
@@ -29,6 +33,41 @@ class AppState:
     db: Database
     epg: EPG
     recorder: Recorder
+    segments: SegmentCache
+    background: bool = False  # run follow-up work (guide refresh) in the background
+    _guide_task: asyncio.Task | None = field(default=None, repr=False)
+
+    def reload_channels(self) -> ChannelDiff:
+        """Re-read channels.yaml into the live registry.
+
+        Raises ``ChannelConfigError`` or ``OSError`` and keeps the old channels if the
+        file can't be read or doesn't validate. Cached stream URLs of changed and removed
+        channels are dropped, and a guide refresh starts if channels were added or changed.
+        Streams already playing and recordings already running carry on.
+        """
+        diff = self.registry.replace(load_channels(self.settings.channels_file))
+        for cid in diff.removed + diff.changed:
+            self.resolver.forget(cid)
+        for cid in diff.removed:
+            self.epg.channel_status.pop(cid, None)
+        log.info(
+            "channels reloaded: %d enabled; added %s, removed %s, changed %s",
+            len(self.registry.all()),
+            diff.added or "-",
+            diff.removed or "-",
+            diff.changed or "-",
+        )
+        if self.background and (diff.added or diff.changed):
+            self._refresh_guide()
+        return diff
+
+    def _refresh_guide(self) -> None:
+        if self._guide_task and not self._guide_task.done():
+            return
+        self._guide_task = asyncio.get_running_loop().create_task(
+            self.epg.refresh(self.settings.epg_urls, self.settings.epg_days),
+            name="epg-reload",
+        )
 
 
 def state(request: Request) -> AppState:
@@ -70,4 +109,9 @@ def absolute(request: Request, path: str, params: dict[str, str] | None = None) 
 
 
 def logo_url(request: Request, ch: Channel) -> str | None:
-    return absolute(request, f"/static/icons/channels/{ch.logo}", {}) if ch.logo else None
+    """A bundled logo file as an absolute URL on this server, or a remote logo URL as is."""
+    if not ch.logo:
+        return None
+    if is_url(ch.logo):
+        return ch.logo
+    return absolute(request, f"/static/icons/channels/{ch.logo}", {})

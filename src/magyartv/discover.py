@@ -356,6 +356,7 @@ def make_entry(
     headers: dict[str, str] | None = None,
     channel_id: str | None = None,
     number: int | None = None,
+    logo: str | None = None,
 ) -> dict:
     """A ``direct`` channel entry with a unique id and, by default, the next free number."""
     ids = {c.id for c in channels}
@@ -377,6 +378,8 @@ def make_entry(
     }
     if headers:
         entry["headers"] = dict(headers)
+    if logo:
+        entry["logo"] = logo
     return entry
 
 

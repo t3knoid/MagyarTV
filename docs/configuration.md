@@ -9,6 +9,7 @@ Settings come from environment variables prefixed `MAGYARTV_`, or a `.env` file 
 | `MAGYARTV_ACCESS_TOKEN` | *(none)* | If set, every request except `/healthz` and static files needs it. Send as `Authorization: Bearer …`, `?token=…`, or sign in once via the web UI (sets a cookie). |
 | `MAGYARTV_SIGNING_KEY` | random per start | Key for signing proxied stream URLs. Set it so playlists cached by IPTV apps keep working across restarts. |
 | `MAGYARTV_PROXY_MODE` | `always` | `always`: video flows through the server (needed for the web player). `never`: `/stream/{id}/index.m3u8` redirects to the upstream URL. |
+| `MAGYARTV_SEGMENT_CACHE_MB` | `256` | Memory for the proxy's [read-ahead cache](architecture.md#read-ahead-segment-cache), which downloads new live segments before players ask for them and shares downloads between viewers. One HD channel uses roughly 30 MB. `0` turns it off. |
 | `MAGYARTV_RESOLVE_TTL_SECONDS` | `1800` | How long a resolved upstream URL is reused. |
 | `MAGYARTV_HTTP_TIMEOUT` | `15` | Seconds for upstream requests. |
 | `MAGYARTV_USER_AGENT` | desktop Chrome | User-Agent sent upstream. |
@@ -61,7 +62,7 @@ channels:
     number: 1           # channel number in IPTV apps
     source: mediaklikk  # which source plug-in resolves it
     video: mtv1live     # option for that source
-    logo: m1.png        # file in src/magyartv/web/static/icons/channels/
+    logo: m1.png        # file in src/magyartv/web/static/icons/channels/, or an image URL
     guide: { source: mediaklikk, id: 1 }   # native guide scraper (see epg.md)
     epg_id: M1.hu       # or: channel id in an external XMLTV feed
     enabled: true       # false hides it without deleting
@@ -76,6 +77,35 @@ Options per source:
 | `direct` | `url`: fixed HLS URL; `headers`: optional mapping of headers to send |
 | `html_video` | `page`: web page with a `<video>`/`<source src=…>` tag |
 
+**Logos.** `logo` is optional for every source. It shows on the channel tile and in the player's on-screen overlay, and goes to IPTV apps as `tvg-logo` in the playlist and `<icon>` in the guide. Give either:
+
+- a file name in `src/magyartv/web/static/icons/channels/`. These are bundled with the app, so in Docker a new file means a rebuild, or
+- an `http://` or `https://` image URL. This suits channels you add yourself, such as `direct` streams, because it needs no rebuild: copy the logo's address from the channel's own website. Viewers' browsers and IPTV apps load it straight from that site. If you open the web player over HTTPS, use an `https://` logo, because browsers block `http://` images on HTTPS pages.
+
+Anything else (a path with `/`, another URL scheme) is rejected when the file loads. If a logo URL stops working, the web player shows the channel name in its place.
+
 `magyartv discover <page or stream URL> --add` tests a stream and appends its entry for you; see [sources.md](sources.md#adding-a-channel-with-magyartv-discover).
 
-To override the file in Docker without rebuilding, mount it: `./channels.yaml:/app/channels.yaml` (commented out in `docker-compose.yml`). Add `:ro` if you don't use `discover --add` inside the container. Restart after changing it.
+To override the file in Docker without rebuilding, mount it: `./channels.yaml:/app/channels.yaml` (commented out in `docker-compose.yml`). Add `:ro` if you don't use `discover --add` inside the container.
+
+### Reloading without a restart
+
+After editing `channels.yaml`, load it into the running server with either of:
+
+```bash
+curl -X POST -H "Authorization: Bearer TOKEN" http://SERVER/api/channels/reload
+docker compose kill -s HUP magyartv     # or kill -HUP <pid> outside Docker (not on Windows)
+```
+
+The endpoint answers with what changed, e.g. `{"channels": 7, "added": ["max4"], "removed": [], "changed": ["m1"]}`. A file that doesn't parse or validate is rejected (`400` with the reason, or an error in the log for SIGHUP) and the old channels stay in use.
+
+What happens on reload:
+
+- Changed and removed channels lose their cached stream URL, so the next play resolves them from the new entry. Viewers already watching carry on until their player reloads.
+- Added and changed channels get a guide refresh straight away instead of waiting up to `epg_refresh_hours`.
+- Recordings already running carry on. A schedule for a channel that no longer exists fails when it's due.
+- IPTV apps keep their copy of the playlist until they refresh it, so refresh the playlist in the app to see new channels.
+
+Changing environment variables still needs a restart.
+
+In Docker, a single-file bind mount follows the file's inode. Editors that save by writing a new file and renaming it (vim, many GUI editors) leave the container seeing the old version. Edit the file in place (`nano` works), or mount a directory and point `MAGYARTV_CHANNELS_FILE` at the file inside it.

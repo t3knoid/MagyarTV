@@ -16,6 +16,7 @@ from starlette.background import BackgroundTask
 
 from ..hls import decode_url, rewrite_playlist
 from ..resolver import UnknownChannel
+from ..segcache import TooLarge, UpstreamError
 from ..sources import SourceError
 from .deps import link_params, require_auth, state
 
@@ -54,6 +55,8 @@ async def _proxy_playlist(request: Request, channel_id: str, url: str, headers: 
         st.resolver.invalidate(channel_id)
     if not r.is_success:
         raise HTTPException(502, f"upstream returned {r.status_code}")
+    if "#EXTINF" in r.text:  # a media playlist: read its new segments ahead of the player
+        st.segments.watch(channel_id, url, headers, r.text, str(r.url))
     body = rewrite_playlist(
         r.text,
         str(r.url),
@@ -85,7 +88,19 @@ async def segment(channel_id: str, u: str, s: str, request: Request) -> Response
     url = _verified(request, channel_id, u, s)  # check before touching upstream
     st, stream = await _upstream(request, channel_id)
     headers = dict(stream.headers)
-    if rng := request.headers.get("range"):
+    rng = request.headers.get("range")
+    if st.segments.enabled and not rng:
+        try:
+            hit = await st.segments.fetch(url, headers)
+        except UpstreamError as e:
+            raise HTTPException(502, f"upstream returned {e.status}") from e
+        except httpx.HTTPError as e:
+            raise HTTPException(502, f"upstream error: {e}") from e
+        except TooLarge:
+            pass  # not a normal segment; stream it through below
+        else:
+            return Response(hit.data, media_type=hit.content_type or "video/mp2t")
+    if rng:
         headers["Range"] = rng
     req = st.client.build_request("GET", url, headers=headers)
     try:

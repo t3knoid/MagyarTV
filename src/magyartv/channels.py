@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
@@ -13,6 +14,18 @@ _KNOWN_KEYS = {"id", "name", "number", "source", "logo", "epg_id", "guide", "ena
 
 class ChannelConfigError(ValueError):
     pass
+
+
+def is_url(logo: str) -> bool:
+    return logo.startswith(("http://", "https://"))
+
+
+def _valid_logo(logo: object) -> bool:
+    if not isinstance(logo, str) or not logo.strip():
+        return False
+    if "://" in logo:
+        return is_url(logo)
+    return "/" not in logo and "\\" not in logo and logo not in (".", "..")
 
 
 def load_channels(path: Path) -> list[Channel]:
@@ -35,6 +48,12 @@ def parse_channels(text: str) -> list[Channel]:
         if entry["id"] in seen:
             raise ChannelConfigError(f"duplicate channel id '{entry['id']}'")
         seen.add(entry["id"])
+        logo = entry.get("logo")
+        if logo is not None and not _valid_logo(logo):
+            raise ChannelConfigError(
+                f"channel '{entry['id']}': logo must be a file name in"
+                " web/static/icons/channels/ or an http(s):// image URL"
+            )
         guide = entry.get("guide") or {}
         if guide and not (isinstance(guide, dict) and guide.get("source") and "id" in guide):
             raise ChannelConfigError(f"channel '{entry['id']}': guide needs 'source' and 'id'")
@@ -45,7 +64,7 @@ def parse_channels(text: str) -> list[Channel]:
                 number=int(entry.get("number", i + 1)),
                 source=entry["source"],
                 options={k: v for k, v in entry.items() if k not in _KNOWN_KEYS},
-                logo=entry.get("logo"),
+                logo=logo,
                 epg_id=entry.get("epg_id"),
                 guide_source=guide.get("source"),
                 guide_id=str(guide["id"]) if guide else None,
@@ -56,10 +75,36 @@ def parse_channels(text: str) -> list[Channel]:
     return channels
 
 
+@dataclass
+class ChannelDiff:
+    """What changed between two versions of the registry, by channel id."""
+
+    added: list[str] = field(default_factory=list)
+    removed: list[str] = field(default_factory=list)
+    changed: list[str] = field(default_factory=list)
+
+
 class ChannelRegistry:
+    """The channel list. Shared by reference (resolver, EPG, routes), so ``replace``
+    updates it in place rather than building a new registry."""
+
     def __init__(self, channels: list[Channel]):
+        self._set(channels)
+
+    def _set(self, channels: list[Channel]) -> None:
         self._all = channels
         self._by_id = {c.id: c for c in channels}
+
+    def replace(self, channels: list[Channel]) -> ChannelDiff:
+        old = self._by_id
+        new = {c.id: c for c in channels}
+        diff = ChannelDiff(
+            added=[i for i in new if i not in old],
+            removed=[i for i in old if i not in new],
+            changed=[i for i in new if i in old and new[i] != old[i]],
+        )
+        self._set(channels)
+        return diff
 
     @classmethod
     def from_file(cls, path: Path) -> ChannelRegistry:

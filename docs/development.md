@@ -28,6 +28,7 @@ CI (`.github/workflows/ci.yml`) runs ruff and pytest on Python 3.12 and 3.13 and
 | `test_sources.py` | stream extraction against real and sample player pages (one test per mediaklikk channel), Referer handling, error paths |
 | `test_guide_mediaklikk.py` | mediaklikk guide scraper against a real captured response, guide refresh and storage, guide config |
 | `test_discover.py` | `magyartv discover`: finding URLs in pages (real City TV page), stream checks, channels.yaml entries and `--add` |
+| `test_segcache.py` | read-ahead cache: sharing, expiry, size cap, read-ahead window, watcher polling and idle stop, proxy integration and pass-through |
 | `test_hls_playlist.py` | variant selection, URL signing, playlist rewriting, M3U output |
 | `test_epg_schedule.py` | XMLTV parse/render, schedule time maths |
 | `test_api.py` | endpoints, auth, full proxy chain with mocked upstream, recording disabled without ffmpeg |

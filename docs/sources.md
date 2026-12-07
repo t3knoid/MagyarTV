@@ -17,6 +17,7 @@ magyartv discover https://citytv.hu/                                 # a page wi
 magyartv discover http://203.0.113.5/MAX4_HD/index.m3u8              # a stream URL
 magyartv discover http://203.0.113.5/MAX4_HD/index.m3u8 --add        # also append the entry
 magyartv discover <url> --add --name "MAX4" --id max4 --number 12    # choose the details
+magyartv discover <url> --add --logo https://example.hu/logo.png     # with a logo
 magyartv discover <url> --add --allow-slow                           # add even if too slow
 ```
 
@@ -40,7 +41,7 @@ SLOW http://203.0.113.5/MAX4_HD/index.m3u8
 
 Speed depends on the network and the time of day, so test from the machine that will run MagyarTV (the homelab, not a laptop elsewhere), and re-test a SLOW stream later before giving up on it.
 
-**The entry.** It's a `direct` channel. The name comes from `--name`, else the page title, else the stream URL (`…/MAX4_HD/index.m3u8` gives "MAX4 HD"). The id is the name in lower case without spaces, made unique if needed; the number is one more than the highest in use. Without `--add` it only prints the entry for you to paste. With `--add` it appends it to the end of `channels.yaml`, keeping your comments and layout, and checks the file still loads before saving. Restart the server afterwards.
+**The entry.** It's a `direct` channel. The name comes from `--name`, else the page title, else the stream URL (`…/MAX4_HD/index.m3u8` gives "MAX4 HD"). The id is the name in lower case without spaces, made unique if needed; the number is one more than the highest in use. `--logo` adds a `logo` (an image URL or a bundled file name; see [configuration.md](configuration.md#channelsyaml)). Without `--add` it only prints the entry for you to paste. With `--add` it appends it to the end of `channels.yaml`, keeping your comments and layout, and checks the file still loads before saving. Then load it into the running server with `POST /api/channels/reload` or a restart ([configuration.md](configuration.md#reloading-without-a-restart)).
 
 **When it won't add.**
 

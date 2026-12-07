@@ -315,6 +315,12 @@ def test_make_entry_picks_unique_id_and_next_number():
         make_entry(channels, "X", "https://x.hu/a.m3u8", channel_id="m1")
 
 
+def test_make_entry_with_logo():
+    e = make_entry([], "X", "https://x.hu/a.m3u8", logo="https://x.hu/logo.png")
+    assert e["logo"] == "https://x.hu/logo.png"
+    assert parse_channels("channels:\n" + entry_yaml(e))[0].logo == "https://x.hu/logo.png"
+
+
 def test_entry_yaml_quotes_yaml_keywords():
     # A bare `on` would load as True, so the dump must quote it.
     text = entry_yaml({"id": "on", "name": "On", "number": 3, "source": "direct", "url": "u"})
@@ -363,9 +369,8 @@ def test_real_channels_yaml_is_appendable(tmp_path):
 
 
 def _args(url, **kw):
-    return Namespace(
-        url=url, name=None, channel_id=None, number=None, add=False, allow_slow=False, **kw
-    )
+    opts = {"name": None, "channel_id": None, "number": None, "logo": None, "add": False}
+    return Namespace(url=url, allow_slow=False, **{**opts, **kw})
 
 
 @pytest.fixture

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import signal
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -19,12 +20,13 @@ from .api import channels as channels_api
 from .api import recordings as recordings_api
 from .api import stream as stream_api
 from .api.deps import COOKIE, AppState, state, token_ok
-from .channels import ChannelRegistry
+from .channels import ChannelConfigError, ChannelRegistry
 from .config import Settings, get_settings
 from .db import Database
 from .epg import EPG
 from .recordings import Recorder
 from .resolver import Resolver
+from .segcache import SegmentCache
 
 log = logging.getLogger("magyartv")
 STATIC = Path(__file__).parent / "web" / "static"
@@ -34,6 +36,13 @@ async def _epg_loop(st: AppState) -> None:
     while True:
         await st.epg.refresh(st.settings.epg_urls, st.settings.epg_days)
         await asyncio.sleep(st.settings.epg_refresh_hours * 3600)
+
+
+def _reload_on_signal(st: AppState) -> None:
+    try:
+        st.reload_channels()
+    except (ChannelConfigError, OSError) as e:
+        log.error("channels reload failed, keeping the old list: %s", e)
 
 
 def create_app(settings: Settings | None = None, *, background: bool = True) -> FastAPI:
@@ -57,18 +66,33 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
             db=db,
             epg=EPG(db, registry, client),
             recorder=Recorder(db, resolver, settings),
+            segments=SegmentCache(client, settings.segment_cache_mb * 1024 * 1024),
+            background=background,
         )
         app.state.mtv = st
         tasks = []
+        hup = False
         if background:
             tasks = [
                 asyncio.create_task(st.recorder.run_scheduler(), name="scheduler"),
                 asyncio.create_task(_epg_loop(st), name="epg"),
             ]
+            # `kill -HUP` / `docker compose kill -s HUP` reloads channels.yaml (not on Windows).
+            if hasattr(signal, "SIGHUP"):
+                with contextlib.suppress(NotImplementedError, RuntimeError):
+                    asyncio.get_running_loop().add_signal_handler(
+                        signal.SIGHUP, _reload_on_signal, st
+                    )
+                    hup = True
         try:
             yield
         finally:
+            if hup:
+                asyncio.get_running_loop().remove_signal_handler(signal.SIGHUP)
             await st.recorder.shutdown()
+            await st.segments.close()
+            if st._guide_task:
+                tasks.append(st._guide_task)
             for t in tasks:
                 t.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
@@ -90,6 +114,7 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
             "guide": st.epg.channel_status,
             "resolve_errors": st.resolver.last_error,
             "ffmpeg": st.recorder.ffmpeg_available(),
+            "segment_cache": st.segments.stats(),
         }
 
     @app.get("/login", include_in_schema=False)

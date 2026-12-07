@@ -46,7 +46,7 @@ Put recordings on NAS storage if you want them in a media library: set `MAGYARTV
 
 ## Bandwidth
 
-With the proxy on, each viewer pulls the stream through the server: roughly 2–5 Mbit/s per HD stream in and out. Recordings pull one more copy each. `MAGYARTV_PROXY_MODE=never` removes the server from the video path for IPTV apps, but the web player then can't play.
+With the proxy on, each viewer pulls the stream through the server: roughly 2–5 Mbit/s per HD stream out. Coming in, the read-ahead cache fetches each segment once however many devices watch the same channel at the same quality. Recordings pull one more copy each. The cache needs memory: about 30 MB per channel being watched, capped by `MAGYARTV_SEGMENT_CACHE_MB` (256 by default). `MAGYARTV_PROXY_MODE=never` removes the server from the video path for IPTV apps, but the web player then can't play.
 
 ## Access from outside the house
 

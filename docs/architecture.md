@@ -36,6 +36,16 @@ The mediaklikk CDN URLs are signed and time-limited, want a specific Referer, an
 - When upstream answers 401/403/404/410, the cache entry is dropped.
 - When the web player gets a fatal network error, it calls `POST /api/channels/{id}/refresh` and reloads the stream.
 
+## Read-ahead segment cache
+
+`segcache.SegmentCache` sits between `/stream/{id}/segment` and upstream. Players stay a few segments behind the live edge, so when the proxy hands out a live media playlist, a *watcher* starts polling that playlist upstream (every half target duration) and downloads each new segment as soon as it appears, two at a time, in order. The player's request for that segment is then answered from memory, and a short slow patch upstream is absorbed by that head start.
+
+- **Shared downloads.** Every segment download is shared: several devices on one channel, or a player catching up with the read-ahead, cause one upstream fetch. A player that disconnects doesn't cancel a download others are waiting for.
+- **Bounds.** Segments expire after `max(60 s, 6 × target duration)`; total size is capped by `MAGYARTV_SEGMENT_CACHE_MB` (least recently used goes first); a watcher stops when no player has fetched its playlist for `max(30 s, 3 × target duration)`, or after three upstream errors in a row. On first sight only the newest four segments are read ahead, and on-demand playlists (`#EXT-X-ENDLIST`) never are.
+- **Pass-through.** Range requests, responses over 64 MB, and everything when `MAGYARTV_SEGMENT_CACHE_MB=0` are streamed straight through as before.
+- **Limits.** It smooths a connection that is fast enough on average but uneven. It can't help one that is too slow on average: a buffer drains however large it is. `magyartv discover` flags those as SLOW. Recordings use ffmpeg directly, not the proxy.
+- `/healthz` → `segment_cache` shows its size, the channels being watched, and hit/miss counts.
+
 ## Recording
 
 `Recorder.run_scheduler()` wakes every `scheduler_interval_seconds`, finds schedules whose slot is active now and hasn't been started (`last_run`), and starts `ffmpeg -i <best variant> -t <remaining> -c copy -f mpegts`. A recording that starts late records only the remaining time. One-off schedules disable themselves after starting. Recordings still marked `recording` at startup are marked failed (the process died).
