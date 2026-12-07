@@ -1,3 +1,25 @@
 # Test fixtures
 
-The `mediaklikk_*` and `hatoscsatorna_*` pages are **reconstructed samples**, not live captures: the shape follows what the player pages looked like (a JW Player `"file"` entry and the older `index.m3u8` script line). When a real source page changes, save it here (`curl -H 'Referer: https://player.mediaklikk.hu/' <url> > mediaklikk_player_YYYYMM.html`), add a test case, then update the extractor.
+## Real captures
+
+`mediaklikk_player_<video>_YYYYMM.html` are real player pages from player.mediaklikk.hu, one per mediaklikk channel in `channels.yaml` (captured Dec 2026 from the US). They are saved unchanged except that the viewer's IP address, which mediaklikk embeds in the stream URL and in a debug comment, is replaced with `203.0.113.7` (a documentation address). The signed stream URLs in them expired long ago; tests check only their shape.
+
+To refresh them, from a network that can reach mediaklikk:
+
+```bash
+for v in mtv1live mtv2live mtv4live mtv5live dunalive dunaworldlive; do
+  curl -s -H 'Referer: https://player.mediaklikk.hu/' \
+    "https://player.mediaklikk.hu/playernew/player.php?video=$v" \
+    | sed -E 's/[0-9]{1,3}(\.[0-9]{1,3}){3}/203.0.113.7/g' \
+    > "tests/fixtures/mediaklikk_player_${v}_$(date +%Y%m).html"
+done
+grep -lE 'ip:[0-9.]+' tests/fixtures/mediaklikk_player_* | xargs grep -L 'ip:203.0.113.7'  # should print nothing
+```
+
+Tests use the newest file per channel, so delete the old month's files after checking the new ones pass. A channel added to `channels.yaml` with `source: mediaklikk` needs a page here, or `test_mediaklikk_live_page` fails.
+
+`mediaklikk_guide_duna_20221028.html` is a real guide response.
+
+## Reconstructed samples
+
+`mediaklikk_player_jw.html`, `mediaklikk_player_2018.html` and `hatoscsatorna_livetv.html` are **reconstructed samples**, not live captures: the shape follows what the pages used to look like (a JW Player `"file"` entry and the older `index.m3u8` script line). They keep the extractor's fallbacks covered. When a source page changes, save the real page here, add a test case, then update the extractor.

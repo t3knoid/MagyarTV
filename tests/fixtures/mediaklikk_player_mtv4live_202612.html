@@ -1,0 +1,2669 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html>
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <title>MTVA Player</title>
+        <script src="//player.mediaklikk.hu/playernew/js/jwp/jwplayer.js"></script>
+        
+<style>
+
+    body {
+        color: lightgray;
+        margin:0px
+    }
+    
+    .jw-state-playing.jw-flag-user-inactive #custom_seekbar {
+    	opacity: 0;
+    	visibility: hidden;
+    }
+
+    .jw-flag-ads #custom_seekbar {
+        display: none !important;
+    }
+    
+    .jw-old-rail, .jw-knob {
+	    opacity: 0;
+	}
+	
+	.jw-time-tip .jw-time-time.jw-text {
+		color: transparent;
+	}
+	
+	.jw-time-time:before {
+		content: attr(data-time);
+		color: #000;
+	    position: absolute;
+	}
+	
+	.jw-slider-time .jw-slider-container {
+	    pointer-events: none;
+	}
+	
+	#custom_seekbar {
+	    pointer-events: auto;
+	    cursor: pointer;
+	    position: relative;
+	    top: 15px;
+	    touch-action: pan-y;
+    }
+    .jw-flag-fullscreen #custom_seekbar {
+        bottom: 60px;
+    }
+	
+	#custom_seekbar .timesegment,
+	#custom_seekbar .seek-background {
+		position: relative;
+	    width: 100%;
+	    height: 100%;
+	}
+	
+	#custom_seekbar .timesegment {
+	    transform: scale(1, .6);
+    	height: 10px;
+	}
+	
+	#custom_seekbar .timesegment:hover {
+	    transform: scale(1, 1);
+	}
+	
+	#custom_seekbar #seek_progress {
+		height: 100%;
+	    background: #fff;
+	    position: absolute;
+	    z-index: 1;
+	}
+	
+	#custom_seekbar #seek_progress:after {
+	    content: "";
+	    height: 13px;
+	    width: 13px;
+	    background-color: #fff;
+	    border-radius: 50%;
+	    box-shadow: 0 0 10px rgba(0, 0, 0, .4);
+	    opacity: 1;
+	    pointer-events: none;
+	    position: absolute;
+	    transform: scale(1, 1.6);
+	    right: -5px;
+	}
+	
+	#custom_seekbar .timesegment:hover div#seek_progress:after {
+	    transform: none;
+	    top: -1px;
+	}
+	
+	#custom_seekbar .seek-background {
+	    background: rgba(255, 255, 255, .33);
+	}
+
+    .player-error {
+        display: flex;
+        position: absolute;
+        justify-content: center;
+        flex-direction: column;
+        width: 100%;
+        text-align: center;
+        height: 100%;
+        background-size: auto 100%;
+        background-repeat: no-repeat;
+        background-position: center;
+        font-size: x-large;
+    }
+
+    .player-error .debug-log {
+        margin: 0;
+        position: absolute;
+        top: 0%;
+        right: 0%;
+        color: white;
+    }
+
+    .debug-log {
+        position: absolute;
+        top: 0px;
+        left: 0px;
+        width: 100%;
+        height: 100%;
+        overflow: scroll;
+        background-color:
+        white; color:
+        black; opacity: 0.7;
+        font-size: x-small;
+    }
+
+    #closeDebugButton {
+        position: absolute;
+        top: 0px;
+        right: 0px;
+        font-size: xx-large;
+        background-color:
+        lightgray; color: black;
+        z-index: 100;
+    }
+    
+    .error-info-button {
+        position: absolute;
+        top: 1%;
+        left: 1%;
+        padding: 1%;
+        color: black;
+        border-radius: 1vw;
+        text-align: left;
+        background-color: lightgray;
+    }
+    
+    .error-info-button:hover {
+    }
+    
+    .error-info-button:hover .error-details, .error-info-button:active .error-details {
+        display: block !important;
+    }
+    
+    .error-details {
+        font-size: 2vw;
+    }
+    .jwplayer.jw-tab-focus:after{
+        content: "";
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+        opacity: 0.5;
+        background-color: #000;
+        z-index: 0;
+        pointer-events: none;
+    }
+    .jw-tab-focus:focus{
+        border: 6px solid #4d90fe!important;
+    }
+    .jw-icon{
+        z-index: 10;
+    }
+    .jwplayer.jw-state-playing:not(.jw-flag-live) .jw-display-icon-rewind {
+        display: block !important;
+    }
+
+    #nextItemContainer {
+        position: absolute;
+        bottom: 65px;
+        right: 12px;
+        width: 25%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        pointer-events: all;
+    }
+    .jw-flag-fullscreen #nextItemContainer{
+        bottom: 75px;
+    }
+    #nextItemContainer .item {
+        position: relative;
+        width: 100%;
+        background: black;
+        color: white;
+        border-radius: 5px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+        cursor: pointer;
+    }
+    #nextItemContainer .item .best-vod-video {
+        width: 100%;
+        padding-bottom: 56.25%;
+        background-size: cover;
+        background-position: center;
+        position: relative;
+        border: none;
+        border-radius: 0;
+        margin: 0;
+    }
+    #nextItemContainer .item .best-vod-video::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+    }
+    #nextItemContainer .item .best-vod-video::after {
+        display: none;
+    }
+        #nextItemContainer .item p {
+        position: absolute;
+        bottom: 0;
+        margin: 5px;
+        color: #fff;
+        font-weight: 700;
+    }
+    #nextItemContainer .item .play-button {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 50px;
+        height: 50px;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.6);
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 101;
+    }
+    #nextItemContainer .item .play-button::before {
+        content: "";
+        border-style: solid;
+        border-width: 10px 0 10px 16px;
+        border-color: transparent transparent transparent white;
+        display: inline-block;
+        margin-left: 3px;
+    }
+    #nextItemContainer .circular-loader {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 50px;
+        height: 50px;
+        transform: translate(-50%, -50%);
+        z-index: 100;
+        pointer-events: none;
+    }
+    #nextItemContainer .circular-loader svg {
+        transform: rotate(-90deg);
+        width: 100%;
+        height: 100%;
+    }
+    #nextItemContainer .circular-loader circle {
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.2);
+        stroke-width: 5;
+    }
+    #nextItemContainer .circular-loader .progress {
+        stroke: white;
+        stroke-dasharray: 157;
+        stroke-dashoffset: 157;
+        animation: progressAnim s linear forwards;
+    }
+    #nextItemContainer .circular-loader .play-icon {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-45%, -50%);
+        width: 0;
+        height: 0;
+        border-left: 10px solid white;
+        border-top: 6px solid transparent;
+        border-bottom: 6px solid transparent;
+        z-index: 101;
+    }
+    @keyframes progressAnim {
+        to {
+            stroke-dashoffset: 0;
+        }
+    }
+    #nextItemContainer #cancelNextItem {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+    }
+    #nextItemContainer #cancelNextItem::before {
+        content: "×";
+        color: white;
+        font-size: 24px;
+        font-weight: bold;
+        line-height: 1;
+    }
+    #viewerActivityPanelPopup {
+        background-color: rgba(0, 0, 0, 0.95);
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 9999;
+        padding: 30px;
+        border-radius: 5px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        pointer-events: all;
+    }
+    #viewerActivityPanelPopup p {
+        color: #fff;
+        font-size: 18px;
+    }
+    #viewerActivityPanelPopup button {
+        margin: 10px;
+        padding: 10px 20px;
+        background-color: rgba(255, 255, 255, 0.15);
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+            
+</style>
+        
+        <script src="//player.mediaklikk.hu/playernew/js/mtva-player-internal.js"></script>
+        
+        <style>
+            .jw-icon-prev, .jw-icon-playlist, .jw-icon-next, .jw-related-dock-btn, .jw-nextup-container, .jw-dock-button, .jw-playlist-btn, .jw-related-btn {
+                display: none !important;
+            }
+        </style>
+        <!-- |JW Player Global| |Google Tag Manager -->
+        <script>
+(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-WZ2J5PF');
+</script>
+        <script>
+        // custom head scripts
+        // Gemius_Manager Custom script
+// gemius-script
+            
+        <!--//--><![CDATA[//><!--
+            function gemius_player_pending(obj,fun) {obj[fun] = obj[fun] || function() {var x =
+            window["gemius_player_data"] = window["gemius_player_data"] || [];
+            x[x.length]=[this,fun,arguments];};};
+            gemius_player_pending(window,"GemiusPlayer");
+            gemius_player_pending(GemiusPlayer.prototype,"newProgram");
+            gemius_player_pending(GemiusPlayer.prototype,"newAd");
+            gemius_player_pending(GemiusPlayer.prototype,"adEvent");
+            gemius_player_pending(GemiusPlayer.prototype,"programEvent");
+            (function(d,t) {try {var gt=d.createElement(t),s=d.getElementsByTagName(t)[0],
+            l="http"+((location.protocol=="https:")?"s":""); gt.setAttribute("async","async");
+            gt.setAttribute("defer","defer"); gt.src=l+"://gahu.hit.gemius.pl/gplayer.js";
+            s.parentNode.insertBefore(gt,s);} catch (e) {}})(document,"script");
+        //--><!]]>
+        
+            
+            var IDENTIFIER = "15Yw3Sr.y7pdjHZ269V3dMdSTMkwZMPYT1qV7ulxt.n.g7";
+            var HITCOLLECTOR = "//gahu.hit.gemius.pl/gplayer.js";
+            var playerId = "jwplayer_" + Math.round(Math.random()*1000000);
+            var materialIdentifier = "mtv4live";
+
+            var gem_title = "mtv4live";
+            var gem_series = "";
+            var gem_typology = "";
+            var gem_is_live = true;
+            var gem_referer = "player.mediaklikk.hu";
+            var gem_idec = "";
+            var gemChannelId = "";
+            var gemHouseId = "";
+            var gemStartTime = "";
+            var gemStartDateTimestamp = "" || parseInt(Date.now() / 1000); 
+            var gem_broadcast_tracker_available =
+                typeof document.broadcastTracker !== "undefined"
+                && document.broadcastTracker.isInitiated();
+            var gem_sourceurl = "";
+            var gem_last_volume;
+            var gem_vol_timeout;
+
+            var gem_pl_phase = {
+                "idle": "idle",
+                "preroll": "preroll",
+                "bumper_pre": "bumper_pre",
+                "content": "content",
+                "bumper_post": "bumper_post",
+                "postroll": "postroll",
+                "complete": "complete"
+            };
+
+            var gem = (function() {
+                var is_main_content = function () {
+                    var playlistLength = pl.getPlaylist().length;
+
+                    if (playlistLength == 1) {
+                        return true;
+                    }
+
+                    var actualPosition = pl.getPlaylistIndex();
+
+                    if (playlistLength > 0
+                        && actualPosition == 1) {
+                        return true;
+                    }
+
+                    return false;
+                };
+
+                var get_gemius_id = function(content) {
+                    return get_ad_id(content, "");
+                };
+
+                var get_ad_id = function(url, postfix) {
+                    if (!postfix || typeof postfix !== "string") {
+                        postfix = "";
+                    }
+
+                    var id = url;
+                    // look for "id" query string
+                    var idMatch = url.match(/id=(?:[^\&]+)/g);
+                    if (idMatch) {
+                        console.log(idMatch);
+                        id = idMatch[0];
+                    }
+
+                    id = id.replace(/[^\d|\w]/g, "");
+                    if (id.length > 64) {
+                        id = id.substring(0, 64 - postfix.length);
+                    }
+
+                    return id + postfix;
+                };
+
+                var main_content_changed = function(currentItem, eventInit) {
+                    var forced = eventInit !== undefined;
+                
+                    if ( !forced && ( typeof currentItem === "undefined" || typeof currentItem.broadcastId === "undefined" ) ) {
+                        // data is not valid - SKIP update
+                        return;
+                    }
+
+                    if (gem.main_content_added && !forced) {
+                        // mark current content as completed
+                        var position = !gem_is_live
+                            ? Math.floor(pl.getPosition())
+                            : gemStartDateTimestamp;
+                        var volume = gem.get_actual_volume();
+
+                        gem_player.programEvent( gem.main_content_id, position, 'complete', { volume: volume } );
+
+                        if (gem.debug) {
+                            console.log("GEMIUS Program COMPLETE [" + gem.main_content_id + ", offset: " + position + "]");
+                        }
+                    }
+
+                    if(!forced) {
+                        gem.main_content_state = gem.main_content_state + 1;
+                    
+                        // update current content data
+                        gem.main_content_id = currentItem.id;
+                        gem_title = currentItem.fullTitle;
+                        gem_series = currentItem.gem_series || currentItem.seriesTitle;
+                        gem_typology = currentItem.gem_typology;
+                        gem_idec = currentItem.idec;
+                        gemChannelId          = currentItem.channelId;
+                        gemHouseId            = currentItem.houseId;
+                        gemStartTime          = new Date( currentItem.startTime ).toLocaleTimeString() + ":00";
+                        gemStartDateTimestamp = parseInt( ( new Date( currentItem.startTime ).getTime() || Date.now() ) / 1000 );                        
+                    }
+
+                    if (
+                        (!forced && (gem.main_content_added || gem.main_content_state)) || 
+                        (forced && !gem.main_content_added)
+                    ) {
+                        // start new broadcast
+                        var length = Math.floor(pl.getDuration());
+                        var position = !gem_is_live
+                            ? Math.floor(pl.getPosition())
+                            : gemStartDateTimestamp;
+                        var programParams = {
+                            "programName": gem_title,
+                            "programDuration": !gem_is_live && length != Infinity ? Math.floor(length) : -1,
+                            "programType": "Video",
+                            "embedded": gem.embedded ? 1 : 0,
+                            "transmissionType": 1,
+                            "volume": gem.get_actual_volume()
+                        };
+                
+                        if(gem_is_live) {
+                            programParams.transmissionType = 2;
+                            
+                            if(gemStartDateTimestamp > 0) {
+                                programParams.transmissionStartTime = String( gemStartDateTimestamp );
+                            }
+                        }
+
+                        if (typeof gem_series === "string" && gem_series.length > 0) {
+                            programParams.series = gem_series;
+                        }
+
+                        if (typeof gem_typology === "string" && gem_typology.length > 0) {
+                            programParams.typology = gem_typology;
+                        }
+                        
+                        if (typeof gem_idec === "string" && gem_idec.length > 0) {
+                            programParams.idec = gem_idec;
+                        }
+                        
+                        if (typeof gemChannelId === "string" && gemChannelId.length > 0) {
+                            programParams.transmissionChannel = gemChannelId;
+                        }
+                        
+                        if (typeof gemHouseId === "string" && gemHouseId.length > 0) {
+                            programParams.HouseID = gemHouseId;
+                        }
+                        
+                        if (gem_is_live && typeof gemStartTime === "string" && gemStartTime.length > 0) {
+                            programParams.StartTime = gemStartTime;
+                        }
+                        
+                        gem_player.newProgram(gem.main_content_id, programParams);
+                        
+                        if(!forced && gem.main_content_added) {                        
+                            gem_player.programEvent(gem.main_content_id, position, "play");
+                        }
+
+                        gem.main_content_added = true;
+                        gem.main_content_length = length;
+                        gem.player_phase = gem_pl_phase.content;
+
+                        if (gem.debug) {
+                            console.log("GEMIUS NEW Program [" + gem_title + ", " + gem.main_content_id + ", length: " + length + "]");
+                        }
+                    }
+                };
+                
+				var getActualVolume = function ( isMuted, volume ) {
+					isMuted = isMuted !== undefined ? isMuted : pl.getMute();
+					volume  = volume !== undefined ? volume : pl.getVolume();
+                    
+                    return !isMuted 
+                        ? Math.floor(volume) 
+                        : -1;
+                };
+                var broadcast_tracker_available = function() {
+                    return typeof document.broadcastTracker !== "undefined"
+                        && document.broadcastTracker.isInitiated();
+                };
+                
+                var getAdParams = function(event) {                
+                    var adParams = { adFormat: 1 };
+                    
+					if ( event && event.adtitle ) {
+						adParams.adName = event.adtitle;
+                    }
+                    
+					if ( event && event.duration ) {
+						adParams.adDuration = event.duration;
+                    }
+                    
+					if ( event && event.adposition ) {
+						adParams.adType = event.adposition;
+                    }
+                    
+                    return {
+						adId: event && event.adId ?
+							  event.adId :
+							  ( event && event.tag ? event.tag : null ),
+                        adParams: adParams || {}
+                    };
+                };
+
+                var init = function() {
+                    // subscribe to broadcast tracker broadcast changed event
+                    document.addEventListener("broadcastChanged", function(e) {
+                        main_content_changed(e.currentItem);
+                    });
+                };
+
+                init();
+
+                var ret = {
+                    "debug": false,
+                    "get_actual_volume": getActualVolume, 
+                    "is_main_content": is_main_content,
+                    "get_ad_id": get_ad_id,
+                    "get_gemius_id": get_gemius_id,
+                    "preroll_added": false,
+                    "preroll_id": "",
+                    "main_content_id": "mtv4live",
+                    "main_content_length": -1,
+                    "main_content_added" : false,
+                    "playing" : false,
+                    "main_content_live": gem_is_live,
+                    "postroll_added": false,
+                    "postroll_id": "",
+                    "referer": gem_referer,
+                    "player_phase_value": gem_pl_phase.idle,
+                    "embedded": false,
+                    "is_broadcast_tracker_available": broadcast_tracker_available,
+                    "main_content_changed": main_content_changed,
+                    "main_content_state": 0,
+                    "getAdParams": getAdParams
+                };
+
+                Object.defineProperty(ret, "player_phase", {
+                    get: function() { return this.player_phase_value; },
+                    set: function(newValue) {
+                        this.player_phase_value = newValue;
+                        if (this.debug) {
+                            console.log("GEM player phase is " + newValue);
+                        }
+                    }
+                });
+
+                return ret;
+            })();
+
+            gem.main_content_id = gem.get_gemius_id(gem.main_content_id);
+
+            var params = {
+                "currentDomain": gem.referer
+            };
+
+            var gem_player = new GemiusPlayer(playerId,IDENTIFIER, params);
+
+            var topWindow = null;
+                        
+            try {
+                if((typeof navigator.sendBeacon == "function" && window.top.document)) {
+                    topWindow = window.top;
+                }
+            } catch (e) {} 
+                        
+            topWindow = topWindow !== null
+              ? topWindow
+              : window;
+
+            topWindow.addEventListener("unload", function() {
+                var volume = gem.get_actual_volume();
+            
+                // user closed or navigated from the window
+                if (gem.player_phase == gem_pl_phase.content) {
+                    var position = !gem_is_live
+                        ? Math.floor(pl.getPosition())
+                        : gemStartDateTimestamp;
+                    gem_player.programEvent( gem.main_content_id, position, "close", { volume: volume } );
+                } else if (gem.player_phase == gem_pl_phase.preroll) {
+                    gem_player.adEvent(gem.main_content_id, gem.preroll_id, -1, "close");
+                } else if (gem.player_phase == gem_pl_phase.postroll) {
+                    gem_player.adEvent(gem.main_content_id, gem.postroll_id, -1, "close");
+                }         
+            });            
+            
+            var waitUntilGemiusReady = function() {
+                if ( gem_player && gem_player.initialized && gem_player._removeEvent ) {
+                    if ("onpagehide" in window) {
+						gem_player._removeEvent( topWindow, 'pagehide', gem_player.pagehideFun );
+                    } else if (typeof navigator.sendBeacon == "function") {
+                        gem_player._removeEvent( topWindow, 'unload', gem_player.unloadFun );
+                    } else {
+                        gem_player._removeEvent( topWindow, 'beforeunload', gem_player.unloadFun );
+                    } 
+                } else {
+                    setTimeout(waitUntilGemiusReady, 200);
+                }
+            }
+
+            waitUntilGemiusReady();
+        
+        
+
+//# sourceURL=CustomHeadScripts</script>
+    </head>
+    <body>
+    
+    <script>
+        
+        (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+        (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+        m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+        })(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
+
+        ga('create', 'UA-46667006-4', 'auto');
+        ga('set', 'page', '/player/live/mtv4live');
+        ga('send', 'pageview', '/player/live/mtv4live');
+        
+
+            // keepalive
+            (function () {
+                var send_player_keepalive = function() {
+                    ga('send', 'event', {
+                      'eventCategory': 'Player',
+                      'eventAction': 'Live Player Open',
+                      'eventLabel': '/player/live/mtv4live'
+                    });
+                };
+
+                var player_keepalive_timer = setInterval(function() {send_player_keepalive(); }, 1000 * 300);
+            }());
+            
+    </script>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WZ2J5PF" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+        <script>jwplayer.key="qfQbNdIBTzzwVqkgFTPHlWQOzuy6JBA6loFjcZLywLBaInl6";</script>
+<div class="player-wrapper "><div id="player"></div></div>
+<script>
+    var pl = jwplayer('player');
+    var _contentId = null;
+    var playData         = [{"file":"https:\/\/c401-node62-cdn.connectmedia.hu\/110304\/426d5acaf1ace58010a208e0f7d8e600\/6b16bebe\/index.m3u8?v=5iip:203.0.113.7","type":"hls","title":"","description":""}];
+    var dataRefreshedAt  = null;
+    var dataRefreshCount = 0;
+
+    // MTVA-29917: record every load/setConfig/stop/playlistItem call on the
+    // player instance BEFORE setup(), so when a shaka LOAD_INTERRUPTED (7000)
+    // fires we can see which call started the second load that interrupted the
+    // first. Each entry captures the time, the method, a short arg summary and
+    // the JS call stack (which internal path - preloadVideo / next / reload /
+    // setConfig - triggered it). Read out in the error handler. Native data only.
+    window.__mtvaLoadLog = window.__mtvaLoadLog || [];
+    (function () {
+        var _methods = ['load', 'setConfig', 'stop', 'playlistItem', 'play', 'next'];
+        for (var _m = 0; _m < _methods.length; _m++) {
+            (function (name) {
+                if (typeof pl[name] !== 'function') { return; }
+                var _orig = pl[name];
+                pl[name] = function () {
+                    var arg = '';
+                    try {
+                        if (arguments.length) {
+                            var a0 = arguments[0];
+                            if (typeof a0 === 'string') { arg = a0; }
+                            else if (a0 && a0.file) { arg = a0.file; }
+                            else if (a0 && a0.length && a0[0] && a0[0].file) { arg = a0[0].file; }
+                            else { try { arg = JSON.stringify(a0).slice(0, 120); } catch (e) { arg = String(a0); } }
+                        }
+                    } catch (e) {}
+                    var stack = '';
+                    try { stack = (new Error()).stack || ''; } catch (e) {}
+                    window.__mtvaLoadLog.push({
+                        t: Date.now(),
+                        method: name,
+                        arg: arg,
+                        stack: stack
+                    });
+                    if (window.__mtvaLoadLog.length > 50) { window.__mtvaLoadLog.shift(); }
+                    return _orig.apply(this, arguments);
+                };
+            })(_methods[_m]);
+        }
+    })();
+
+        pl.setup( {
+    "autostart": false,
+    "width": "100%",
+    "aspectratio": "16:9",
+    "primary": "html5",
+    "advertising": {
+        "client": "googima",
+        "requestTimeout": 4000,
+        "vpaidcontrols": true
+    },
+    "cast": {},
+    "pipIcon": "enabled",
+    "renderCaptionsNatively": false,
+    "intl": {
+        "hu": {
+            "audioTracks": "Hangs\u00e1v",
+            "auto": "Automatikus",
+            "buffer": "Bet\u00f6lt\u00e9s",
+            "cc": "Feliratok",
+            "close": "Bez\u00e1r\u00e1s",
+            "displayHeading": "Hirdet\u00e9s",
+            "exitFullscreen": "Kil\u00e9p\u00e9s teljes k\u00e9perny\u0151b\u0151l",
+            "fullscreen": "Teljes k\u00e9perny\u0151",
+            "hd": "Min\u0151s\u00e9g",
+            "liveBroadcast": "\u00c9l\u0151",
+            "logo": "Log\u00f3",
+            "mute": "N\u00e9m\u00edt\u00e1s",
+            "next": "K\u00f6vetkez\u0151",
+            "nextUp": "K\u00f6zetkezik",
+            "notLive": "Nem \u00e9l\u0151",
+            "off": "Ki",
+            "pipIcon": "K\u00e9p a k\u00e9pben",
+            "pause": "Sz\u00fcnet",
+            "play": "Lej\u00e1tsz\u00e1s",
+            "playback": "Lej\u00e1tsz\u00e1s",
+            "playbackRates": "Lej\u00e1tsz\u00e1si ar\u00e1nyok",
+            "player": "Vide\u00f3 lej\u00e1tsz\u00f3",
+            "prev": "El\u0151z\u0151",
+            "replay": "Visszaj\u00e1tsz\u00e1s",
+            "rewind": "Visszateker\u00e9s 10 m\u00e1sodperccel",
+            "settings": "Be\u00e1ll\u00edt\u00e1sok",
+            "slider": "Keres\u0151 cs\u00faszka",
+            "unmute": "N\u00e9m\u00edt\u00e1s felold\u00e1sa",
+            "videoInfo": "Err\u0151l a vide\u00f3r\u00f3l",
+            "volume": "Hanger\u0151",
+            "volumeSlider": "Hanger\u0151 cs\u00faszka",
+            "advertising": {
+                "admessage": "Hirdet\u00e9s v\u00e9get \u00e9r xx m\u00e1sodperc m\u00falva",
+                "cuetext": "Hirdet\u00e9s",
+                "loadingAd": "Hirdet\u00e9s bet\u00f6lt\u00e9se",
+                "podmessage": "Hirdet\u00e9s xx\/yy",
+                "skipmessage": "Tov\u00e1bbl\u00e9p\u00e9s a vide\u00f3ra xx m\u00e1sodperc m\u00falva",
+                "skiptext": "Tov\u00e1bbl\u00e9p\u00e9s a vide\u00f3ra"
+            },
+            "captionsStyles": {
+                "backgroundColor": "H\u00e1tt\u00e9rsz\u00edn",
+                "backgroundOpacity": "H\u00e1tt\u00e9r \u00e1tl\u00e1tszatlans\u00e1g",
+                "black": "Fekete",
+                "blue": "K\u00e9k",
+                "characterEdge": "Karakter \u00e9le",
+                "cyan": "Ci\u00e1n",
+                "depressed": "Nyomott",
+                "disabled": "Tiltva",
+                "dropShadow": "\u00c1rny\u00e9k",
+                "enabled": "Enged\u00e9lyezve",
+                "fontColor": "Bet\u0171 sz\u00edn",
+                "fontFamily": "Bet\u0171t\u00edpus",
+                "fontOpacity": "Bet\u0171t\u00edpus \u00e1tl\u00e1tszatlans\u00e1g",
+                "fontSize": "Bet\u0171m\u00e9ret",
+                "green": "Z\u00f6ld",
+                "magenta": "Magenta",
+                "none": "Egyik sem",
+                "raised": "Emelt",
+                "red": "Piros",
+                "reset": "Vissza\u00e1ll\u00edt\u00e1s",
+                "subtitleSettings": "Felirat be\u00e1ll\u00edt\u00e1sok",
+                "uniform": "Egyforma",
+                "white": "Feh\u00e9r",
+                "windowColor": "Ablak sz\u00edne",
+                "windowsOpacity": "Ablak \u00e1tl\u00e1tszatlans\u00e1g",
+                "yellow": "S\u00e1rga"
+            },
+            "errors": {
+                "badConnection": "Ez a vide\u00f3 internetkapcsolati probl\u00e9ma miatt nem j\u00e1tszhat\u00f3 le.",
+                "cantLoadPlayer": "Sajn\u00e1ljuk, a videolej\u00e1tsz\u00f3 bet\u00f6lt\u00e9se nem siker\u00fclt.",
+                "cantPlayInBrowser": "A vide\u00f3 nem j\u00e1tszhat\u00f3 le ebben a b\u00f6ng\u00e9sz\u0151ben.",
+                "cantPlayVideo": "Ez a videof\u00e1jl nem j\u00e1tszhat\u00f3 le.",
+                "errorCode": "Hibak\u00f3d",
+                "liveStreamDown": "Az \u00e9l\u0151 k\u00f6zvet\u00edt\u00e9s le\u00e1llt, vagy v\u00e9get \u00e9rt.",
+                "protectedContent": "Hiba t\u00f6rt\u00e9nt v\u00e9dett tartalomhoz val\u00f3 hozz\u00e1f\u00e9r\u00e9s sor\u00e1n.",
+                "technicalError": "Ez a vide\u00f3 technikai hiba miatt nem j\u00e1tszhat\u00f3 le."
+            },
+            "related": {
+                "autoplaymessage": "K\u00f6vetkez\u0151 vide\u00f3: xx",
+                "heading": "T\u00f6bb vide\u00f3"
+            },
+            "sharing": {
+                "copied": "M\u00e1solva",
+                "email": "Email",
+                "embed": "Be\u00e1gyaz\u00e1s",
+                "heading": "Megoszt\u00e1s",
+                "link": "Link"
+            },
+            "shortcuts": {
+                "captionsToggle": "Feliratok Be\/Ki",
+                "decreaseVolume": "Hanger\u0151 cs\u00f6kkent\u00e9se",
+                "fullscreenToggle": "Teljes k\u00e9perny\u0151\/Kil\u00e9p\u00e9s teljes k\u00e9perny\u0151s n\u00e9zetb\u0151l",
+                "increaseVolume": "Hanger\u0151 n\u00f6vel\u00e9se",
+                "keyboardShortcuts": "Gyorsbillenty\u0171k",
+                "playPause": "Lej\u00e1tsz\u00e1s\/Sz\u00fcnet",
+                "seekBackward": "Visszateker\u00e9s",
+                "seekForward": "El\u0151re teker\u00e9s",
+                "seekPercent": "Teker\u00e9s %",
+                "volumeToggle": "N\u00e9m\u00edt\u00e1s\/N\u00e9m\u00edt\u00e1s felold\u00e1sa"
+            }
+        }
+    },
+    "repeat": false,
+    "playlist": [
+        {
+            "file": "https:\/\/c401-node62-cdn.connectmedia.hu\/110304\/426d5acaf1ace58010a208e0f7d8e600\/6b16bebe\/index.m3u8?v=5iip:203.0.113.7",
+            "type": "hls",
+            "title": "",
+            "description": ""
+        }
+    ]
+} );
+
+    
+    function base64EncodeUint8Array(input) {
+        var keyStr = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+        var output = "";
+        var chr1, chr2, chr3, enc1, enc2, enc3, enc4;
+        var i = 0;
+
+        while (i < input.length) {
+            chr1 = input[i++];
+            chr2 = i < input.length ? input[i++] : Number.NaN; // Not sure if the index
+            chr3 = i < input.length ? input[i++] : Number.NaN; // checks are needed here
+            enc1 = chr1 >> 2;
+            enc2 = ((chr1 & 3) << 4) | (chr2 >> 4);
+            enc3 = ((chr2 & 15) << 2) | (chr3 >> 6);
+            enc4 = chr3 & 63;
+
+            if (isNaN(chr2)) {
+                enc3 = enc4 = 64;
+            } else if (isNaN(chr3)) {
+                enc4 = 64;
+            }
+            output += keyStr.charAt(enc1) + keyStr.charAt(enc2) + keyStr.charAt(enc3) + keyStr.charAt(enc4);
+        }
+        return output;
+    }
+        
+//# sourceURL=JwPlayerConfiguration</script>
+<script>
+            pl.on("ready", function(event) {
+
+
+// Gemius_Manager Ready handler script
+            (
+                function () {                    
+                    if(gem_is_live) {
+                        if(gem.main_content_state) {
+                            gem.main_content_changed(null, true);
+                        } else {
+                            gem.main_content_state = gem.main_content_state + 1;
+                        }
+                       
+                        return;
+                    }
+                    
+                     // OnDemand
+                    var readyDurationInterval = setInterval(function() {
+                        var actualLength = Math.floor(pl.getDuration());
+                        
+                        if(!actualLength || actualLength <= 0 || actualLength == Infinity) {
+                            return;
+                        }
+                        
+                        clearTimeout(readyDurationInterval);
+                        
+                        gem.main_content_changed(null, true);                            
+                    }, 250); 
+               }
+           )();
+// Vast_Preroll_Manager Ready handler script
+
+                var vastPreroll = "";
+                var vastPostroll = "";
+                var prerollPlayed = false;
+                var postrollPlayed = false;
+                var paused         = false;
+                var adAutostart = false;
+            
+// Custom_Seek_Bar Ready handler script
+
+var controlBar     = document.querySelector( '.jw-controlbar' );
+seekBar            = document.getElementById( 'custom_seekbar' );
+
+if ( !! controlBar && !! seekBar && ! controlBar.contains( seekBar ) ) {
+	controlBar.prepend( seekBar );
+}
+
+// If autostart is false, ensure video is stopped
+// Mute will be restored in BEFOREPLAY when user clicks play
+if ( !false ) {
+	pl.stop();
+}
+
+offset           = ! +hasBumper || pl.getPlaylistIndex() === 1 ? +startTime : 0;
+tooltipTime      = document.querySelector( '.jw-time-time' );
+tooltipContainer = document.querySelector( '.jw-tooltip-time' );
+tooltipWidth     = tooltipContainer.firstChild.offsetWidth / 2;
+elapsedEl        = document.querySelector( '.jw-text-elapsed' );
+
+if ( allowedDuration === 0 && offset > 0 ) {
+	pl.seek( offset / 1000 );
+}
+
+seekBar.addEventListener( 'mousedown', function ( e ) {
+	e.stopImmediatePropagation();
+	e.preventDefault();
+	isDragging = true;
+	pl.seek( getSeekTime( e ) / 1000 );
+} );
+
+// Touch: horizontal drag scrubs; vertical swipe is left to the browser (page
+// scroll / pinch-zoom). Tap-to-seek stays on the synthesized mousedown above.
+var touchStartX  = 0;
+var touchStartY  = 0;
+var touchSeeking = false;
+
+seekBar.addEventListener( 'touchstart', function ( e ) {
+	if ( pl.getDuration() == 'Infinity' || ! e.touches.length ) {
+		return;
+	}
+
+	touchStartX  = e.touches[ 0 ].clientX;
+	touchStartY  = e.touches[ 0 ].clientY;
+	touchSeeking = false;
+}, { passive: true } );
+
+seekBar.addEventListener( 'touchmove', function ( e ) {
+	if ( pl.getDuration() == 'Infinity' || ! e.touches.length ) {
+		return;
+	}
+
+	if ( ! touchSeeking ) {
+		var dx = Math.abs( e.touches[ 0 ].clientX - touchStartX );
+		var dy = Math.abs( e.touches[ 0 ].clientY - touchStartY );
+
+		// vertical intent or not enough movement yet -> let the page scroll
+		if ( dy > dx || dx < 6 ) {
+			return;
+		}
+
+		// touch scrubbing latches on touchSeeking only; the shared isDragging
+		// is left to the mouse path so a stray mousemove on hybrid devices
+		// cannot inject a second seek mid-drag.
+		touchSeeking = true;
+
+		if ( typeof tooltipContainer !== 'undefined' && tooltipContainer ) {
+			tooltipContainer.classList.add( 'jw-open' );
+		}
+	}
+
+	e.preventDefault();
+
+	var seekTime = getSeekTime( e );
+	pl.seek( seekTime / 1000 );
+	updateSeekTooltip( getClientX( e ), seekTime );
+}, { passive: false } );
+
+[ 'touchend', 'touchcancel' ].forEach( function ( evName ) {
+	seekBar.addEventListener( evName, function () {
+		touchSeeking = false;
+
+		if ( typeof tooltipContainer !== 'undefined' && tooltipContainer ) {
+			tooltipContainer.classList.remove( 'jw-open' );
+		}
+	} );
+} );
+
+[ 'mouseover', 'mouseleave' ].forEach( function ( e ) {
+	seekBar.addEventListener( e, function () {
+		if ( typeof tooltipContainer === 'undefined' ) {
+			return;
+		}
+
+		tooltipContainer.classList.toggle( 'jw-open', e === 'mouseover' );
+	} );
+} );
+
+// IFrame_Message_Handler Ready handler script
+
+window.parent.postMessage(JSON.stringify({
+    type:      'player',
+    message:   'The player has been initialized and is ready for playback.',
+    iframeURL: window.location.href,
+    config:    pl.getConfig(),
+    event:     event,
+    duration:  pl.getDuration()
+}), '*');
+
+/* ---- heartbeat every 30 seconds while actively playing ---- */
+try {
+    if (window.__jwPlayLoggerInterval) {
+        clearInterval(window.__jwPlayLoggerInterval);
+    }
+    window.__jwPlayLoggerInterval = setInterval(function () {
+        try {
+            if (pl && typeof pl.getState === "function" && pl.getState() === "playing") {
+				// log timestamp + current position (seconds)
+                console.log("[JW] player-playing-heartbeat", new Date().toISOString(), "pos:", pl.getPosition());
+
+                var payload = {
+                    type:          "player",
+                    event:         {
+									"type":"player-playing-heartbeat",
+								   },
+                    iframeURL:     window.location.href,
+                    timestamp:     Date.now(),
+                    position:      pl.getPosition(),
+                    duration:      pl.getDuration(),
+                    state:         pl.getState(),
+                    playlistIndex: (typeof pl.getPlaylistIndex === "function") ? pl.getPlaylistIndex() : null,
+                    playlistLength: (typeof pl.getPlaylist === "function" && pl.getPlaylist()) ? pl.getPlaylist().length : null
+                };
+                window.parent.postMessage(JSON.stringify(payload), "*");
+            }
+        } catch (_) {}
+    }, 30 * 1000);
+} catch (_) {}
+/* ----------------------------------------------- */
+
+pl.on("beforePlay", function(event) {
+    try { if (window.__mtvaLastEvent !== "beforePlay") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "beforePlay"; } catch (e) {}
+
+
+// console.log('JWPlayer event beforePlay');
+// Vast_Preroll_Manager JWPlayer event handler script
+
+            if (vastPreroll && vastPreroll.length > 2 && !prerollPlayed) {
+                // check first playlist item
+                var currentIndex = pl.getPlaylistIndex();
+                
+                var playPrerollAfterConsent = function( state ) {
+                    if(!state) {
+                        pl.pause();
+                        
+                        paused = true;
+                        
+                        console.log("Player > waiting for consent accept", { consentState: state });
+                    
+                        return;
+                    }
+                    
+                    console.log( 'Player > consent ready', { condition: currentIndex == 0, paused: paused } );
+                    
+                    if ( window.removeAction ) {
+                        window.removeAction( 'player.consent_state', playPrerollAfterConsent );
+                    }
+                }
+
+                if ( window.addAction ) {
+                    window.addAction( 'player.consent_state', playPrerollAfterConsent );
+                }
+            }
+// Custom_Seek_Bar JWPlayer event handler script
+
+isInteracted = event.playReason === 'interaction';
+
+// MTVA-30062: the window stops playback just before its end and parks the position
+// there, so a video that ran to the end stayed pinned and pressing play only bounced
+// off the window again - it could not be started, sought or restarted. Treat a play
+// attempt from the end zone as what it is, a replay, and rewind to the start first.
+// The check is position-based only: a seek issued by the user moves the position out of
+// the end zone before this handler runs, so it is never mistaken for a replay. Reading
+// hasCompleted here as well (MTVA-26711) made a rewind-then-play jump back to the start,
+// because the flag survives a user seek - it is cleared by PLAYER_EVENT_PLAY, which runs
+// after this handler (MTVA-28853).
+if ( allowedDuration > 0 &&
+	 pl.getPosition() * 1000 >= offset + allowedDuration - endReplayMs )
+{
+	hasCompleted = false;
+	pl.seek( offset / 1000 );
+}
+// If user initiated playback, restore their mute preference from localStorage
+// This handles the case where autostart+no_interaction forced mute=true,
+// but user actually had unmuted last time - when they click play, restore their pref
+if ( isInteracted ) {
+	var savedMute = localStorage.getItem( 'jwplayer.mute' );
+
+	if ( savedMute !== null ) {
+		pl.setMute( savedMute === 'true' );
+	}
+}
+
+});
+pl.on("beforeComplete", function(event) {
+    try { if (window.__mtvaLastEvent !== "beforeComplete") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "beforeComplete"; } catch (e) {}
+
+
+// console.log('JWPlayer event beforeComplete');
+// Gemius_Manager JWPlayer event handler script
+
+            if (gem.main_content_added && gem.is_main_content()) {
+                var position = !gem_is_live
+                    ? Math.floor(pl.getPosition())
+                    : gemStartDateTimestamp;
+                var volume = gem.get_actual_volume();
+
+                gem_player.programEvent( gem.main_content_id, position, 'complete', { volume: volume } );
+
+                if (gem.debug) {
+                    console.log("GEMIUS Program COMPLETE [" + gem.main_content_id + ", offset: " + position + "]");
+                }
+            }
+
+            gem.player_phase = gem_pl_phase.idle;
+            
+// Vast_Preroll_Manager JWPlayer event handler script
+
+            if (vastPostroll && vastPostroll.length > 2 && !postrollPlayed) {
+                // check last playlist item
+                var playlistCount = pl.getPlaylist().length;
+                var currentIndex = pl.getPlaylistIndex();
+
+                if (currentIndex == playlistCount - 1) {
+                    pl.playAd(vastPostroll);
+                    postrollPlayed = true;
+                }
+            }
+});
+pl.on("play", function(event) {
+    try { if (window.__mtvaLastEvent !== "play") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "play"; } catch (e) {}
+
+
+// console.log('JWPlayer event play');
+// Gemius_Manager JWPlayer event handler script
+            
+            if (gem.main_content_added && gem.is_main_content() && !gem.programPlaying) {
+                gem.programPlaying = true;
+                
+                var oldState = event.oldstate;
+                var position = !gem_is_live
+                    ? Math.floor(pl.getPosition())
+                    : gemStartDateTimestamp;
+                var volume = gem.get_actual_volume();
+
+                gem_player.programEvent( gem.main_content_id, position, 'play', { volume: volume } );
+                                
+                if(gem.is_main_content()) {
+                    gem.player_phase = gem_pl_phase.content;
+                }
+
+                if (gem.debug) {
+                    console.log("GEMIUS Program PLAY [" + gem.main_content_id + ", offset: " + position + "]");
+                }
+            }
+            
+// Custom_Seek_Bar JWPlayer event handler script
+
+// Reset completion flag when playback starts
+if ( hasCompleted ) {
+	hasCompleted = false;
+}
+// IFrame_Message_Handler JWPlayer event handler script
+playerEvent(event);
+});
+pl.on("pause", function(event) {
+    try { if (window.__mtvaLastEvent !== "pause") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "pause"; } catch (e) {}
+
+
+// console.log('JWPlayer event pause');
+// Gemius_Manager JWPlayer event handler script
+
+            if (gem.main_content_added && gem.is_main_content() && gem.programPlaying) {
+                gem.programPlaying = false;
+
+                var position = !gem_is_live
+                    ? Math.floor(pl.getPosition())
+                    : gemStartDateTimestamp;
+                
+                var eventType = gem_is_live ? "stop" : "pause";
+                var volume    = gem.get_actual_volume();
+
+                gem_player.programEvent( gem.main_content_id, position, eventType, { volume: volume } );
+
+                if (gem.debug) {
+                    console.log("GEMIUS Program PAUSE [" + gem.main_content_id + ", offset: " + position + "]");
+                }
+            }
+            
+// IFrame_Message_Handler JWPlayer event handler script
+playerEvent(event);
+});
+pl.on("seek", function(event) {
+    try { if (window.__mtvaLastEvent !== "seek") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "seek"; } catch (e) {}
+
+
+// console.log('JWPlayer event seek');
+// Gemius_Manager JWPlayer event handler script
+
+            if (gem.main_content_added && gem.is_main_content()) {
+                var offset = Math.floor(event.offset);
+                var position = !gem_is_live
+                    ? Math.floor(pl.getPosition())
+                    : gemStartDateTimestamp;
+                var volume = gem.get_actual_volume();
+
+                gem_player.programEvent( gem.main_content_id, offset, 'seek', { volume: volume } );
+
+                if (gem.debug) {
+                    console.log("GEMIUS Program SEEK [" + gem.main_content_id + ", from position: " + position + ", to offset: " + offset + "]");
+                }
+            }
+            
+});
+pl.on("firstFrame", function(event) {
+    try { if (window.__mtvaLastEvent !== "firstFrame") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "firstFrame"; } catch (e) {}
+
+
+// console.log('JWPlayer event firstFrame');
+// Gemius_Manager JWPlayer event handler script
+                               
+            if(!gem.main_content_added) {
+                gem.main_content_changed(null, true);
+            }            
+            
+            var position = !gem_is_live
+                ? Math.floor(pl.getPosition())
+                : gemStartDateTimestamp;
+                                         
+            if(gem.is_main_content()) {
+                if(!gem.programPlaying) {
+                    gem.programPlaying = true;
+                    gem.player_phase = gem_pl_phase.content;
+            
+                    gem_player.programEvent(gem.main_content_id, position, "play");
+                }
+            } else {
+                var actualPosition = pl.getPlaylistIndex();
+                gem.player_phase = actualPosition == 0 ? gem_pl_phase.bumper_pre : gem_pl_phase.bumper_post;
+            }
+            
+// Vast_Preroll_Manager JWPlayer event handler script
+
+            if (vastPreroll && vastPreroll.length > 2 && !prerollPlayed) {
+                // check first playlist item
+                var currentIndex = pl.getPlaylistIndex();
+                // Only play preroll if autostart is enabled OR user manually started playback
+                var shouldPlayAd = adAutostart || isInteracted;
+
+                console.log( 'Player > consent ready', { condition: currentIndex == 0, paused: paused } );
+                
+                if( currentIndex == 0 && shouldPlayAd ) {
+                    pl.loadAdTag(vastPreroll);
+                    prerollPlayed = true;
+                } else if(paused) {
+                    pl.play();
+                }
+            }
+// Custom_Seek_Bar JWPlayer event handler script
+
+pl.setConfig( { autostart: false } );
+
+});
+pl.on("buffer", function(event) {
+    try { if (window.__mtvaLastEvent !== "buffer") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "buffer"; } catch (e) {}
+
+
+// console.log('JWPlayer event buffer');
+// Gemius_Manager JWPlayer event handler script
+
+            if (gem.main_content_added && gem.is_main_content()) {
+                if (event.oldstate == "playing"
+                    && event.reason == "stalled") {
+                    var position = !gem_is_live
+                        ? Math.floor(pl.getPosition())
+                        : gemStartDateTimestamp;
+                    var volume = gem.get_actual_volume();
+
+                    gem_player.programEvent( gem.main_content_id, position, 'buffer', { volume: volume } );
+
+                    if (gem.debug) {
+                        console.log("GEMIUS Program BUFFER [" + gem.main_content_id + ", offset: " + position + ", reason: " + event.reason + "]");
+                    }
+                }
+            }
+            
+});
+pl.on("volume", function(event) {
+    try { if (window.__mtvaLastEvent !== "volume") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "volume"; } catch (e) {}
+
+
+// console.log('JWPlayer event volume');
+// Gemius_Manager JWPlayer event handler script
+            
+            if (gem.main_content_added && gem.is_main_content()) {                
+                clearTimeout(gem_vol_timeout);
+                
+                gem_vol_timeout = setTimeout(function() {
+                    var volume = gem.get_actual_volume();
+                
+                    if (volume === gem_last_volume) {
+                        return;
+                    }
+                    
+                    gem_last_volume = volume;
+                    
+                    var position = !gem_is_live
+                        ? Math.floor(pl.getPosition())
+                        : gemStartDateTimestamp;
+                    var params   = { volume: volume };
+                    
+                    gem_player.programEvent(gem.main_content_id, position, "chngVol", params);
+                        
+                    if (gem.debug) {
+                        console.log("GEMIUS Program VOLUME change [" + gem.main_content_id + ", offset: " + position + ", volume: " + event.volume + "]");
+                    }                
+                }, 300);
+            }
+            
+});
+pl.on("mute", function(event) {
+    try { if (window.__mtvaLastEvent !== "mute") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "mute"; } catch (e) {}
+
+
+// console.log('JWPlayer event mute');
+// Gemius_Manager JWPlayer event handler script
+
+            if (gem.main_content_added && gem.is_main_content()) {
+                var position = !gem_is_live
+                    ? Math.floor(pl.getPosition())
+                    : gemStartDateTimestamp;
+                var volume = gem.get_actual_volume();
+
+                var params = {
+                    "volume": volume
+                };
+                
+                gem_player.programEvent(gem.main_content_id, position, "chngVol", params);
+
+                if (gem.debug) {
+                    console.log("GEMIUS Program VOLUME change (MUTE " + (event.mute ? "on" : "off") + ") [" + gem.main_content_id + ", offset: " + position + ", volume: " + volume + "]");
+                }
+            }
+            
+// IFrame_Message_Handler JWPlayer event handler script
+
+// Send mute state change to parent so it can track user preference
+playerEvent(event);
+});
+pl.on("error", function(event) {
+    try { if (window.__mtvaLastEvent !== "error") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "error"; } catch (e) {}
+
+
+// console.log('JWPlayer event error');
+// Analytics_Manager JWPlayer event handler script
+
+            console.log(event);
+
+            ga("send", "event", "Player", "Live Error m4", event.code);
+
+
+                (function () {
+                    var _it = null;
+                    try { _it = pl.getPlaylistItem() || {}; } catch (e) { _it = {}; }
+                    var _src = (event && event.sourceError) || {};
+
+                    // MTVA-29917: time-correlate LOAD_INTERRUPTED with the last
+                    // NETWORK error. A shaka LOAD_INTERRUPTED (7000) carries no
+                    // stack of its real (async) interrupter, but if it fires right
+                    // after a NETWORK/HTTP_ERROR (a CDN CORS failure on a manifest
+                    // refresh), the CDN issue is the root cause of the interrupt
+                    // too. We stamp the time of every NETWORK error and report the
+                    // gap here, so the A (CORS) -> B (interrupt) link is provable
+                    // from timing rather than guessed.
+                    if (_src.category === 1) {
+                        try { window.__mtvaLastNetworkErrorAt = Date.now(); } catch (e) {}
+                    }
+                    var _msSinceNetErr = null;
+                    try {
+                        if (window.__mtvaLastNetworkErrorAt) {
+                            _msSinceNetErr = Date.now() - window.__mtvaLastNetworkErrorAt;
+                        }
+                    } catch (e) {}
+
+                    // shaka.util.Error.Category (documented numeric enum).
+                    var _CAT = {
+                        1: "NETWORK", 2: "TEXT", 3: "MEDIA", 4: "MANIFEST",
+                        5: "STREAMING", 6: "DRM", 7: "PLAYER", 8: "CAST",
+                        9: "STORAGE", 10: "ADS"
+                    };
+                    // shaka.util.Error.Code (documented numeric enum); unknown
+                    // codes fall back to the raw number.
+                    var _CODE = {
+                        1001: "BAD_HTTP_STATUS", 1002: "HTTP_ERROR", 1003: "TIMEOUT",
+                        1006: "REQUEST_FILTER_ERROR", 1007: "RESPONSE_FILTER_ERROR",
+                        3016: "VIDEO_ERROR", 4032: "DASH_INVALID_XML",
+                        6001: "REQUESTED_KEY_SYSTEM_CONFIG_UNAVAILABLE",
+                        6006: "LICENSE_REQUEST_FAILED", 6007: "INVALID_SERVER_CERTIFICATE",
+                        6012: "LICENSE_RESPONSE_REJECTED",
+                        7000: "LOAD_INTERRUPTED", 7001: "OPERATION_ABORTED"
+                    };
+                    var _catName  = _CAT[_src.category] || String(_src.category);
+                    var _codeName = _CODE[_src.code] || String(_src.code);
+
+                    // sourceError.data for a NETWORK error is [url, event, httpStatus].
+                    var _url = "";
+                    var _http = null;
+                    if (_src.data && _src.data.length) {
+                        for (var _i = 0; _i < _src.data.length; _i++) {
+                            if (!_url && typeof _src.data[_i] === "string" && _src.data[_i].indexOf("http") === 0) {
+                                _url = _src.data[_i];
+                            }
+                            if (_http === null && typeof _src.data[_i] === "number") {
+                                _http = _src.data[_i];
+                            }
+                        }
+                    }
+                    if (!_url) { _url = _it.file || ""; }
+                    var _node = "";
+                    try { if (_url) { _node = _url.split("/")[2] || ""; } } catch (e) {}
+
+                    // Factual notes derived from the native fields (not an
+                    // interpretation): an httpStatus of 0 on a NETWORK error means
+                    // the browser blocked the XHR before any response reached JS
+                    // (the CORS signature). LOAD_INTERRUPTED / OPERATION_ABORTED
+                    // mean the in-progress load was aborted by a later load/
+                    // setConfig - lastLoadCall + loadHistory below identify which
+                    // call did it (this is a distinct issue from the NETWORK/CORS
+                    // one; do not conflate the two).
+                    var _note = "";
+                    if (_src.category === 1 && _http === 0) {
+                        _note = "httpStatus 0 on a NETWORK error = the browser blocked the XHR before any response (CORS signature: response has no Access-Control-Allow-Origin).";
+                    } else if (_src.code === 7000 || _src.code === 7001) {
+                        _note = "the load was aborted (async, no interrupter stack available). Check msSinceLastNetErr: a small value means this interrupt follows a NETWORK/CORS error on a manifest refresh (same CDN root cause); loadHistory shows it was NOT one of our load/setConfig calls.";
+                    }
+
+                    // MTVA-29917: for LOAD_INTERRUPTED, surface WHICH call started
+                    // the interrupting load (the most recent load/setConfig before
+                    // this error) and how long before the error it ran. The full
+                    // history + stacks are attached in the object below.
+                    var _log = window.__mtvaLoadLog || [];
+                    var _last = _log.length ? _log[_log.length - 1] : null;
+                    var _lastLoadCall = "";
+                    if (_last) {
+                        var _agoMs = null;
+                        try { _agoMs = Date.now() - _last.t; } catch (e) {}
+                        var _firstStackLine = "";
+                        if (_last.stack) {
+                            var _lines = _last.stack.split("\n");
+                            // skip the "Error" header line, take the first real frame
+                            _firstStackLine = (_lines[1] || _lines[0] || "").replace(/^\s+/, "");
+                        }
+                        _lastLoadCall = _last.method + "(" + (_last.arg || "") + ")"
+                            + (_agoMs !== null ? (" " + _agoMs + "ms before error") : "")
+                            + (_firstStackLine ? (" <- " + _firstStackLine) : "");
+                    }
+
+                    console.error(
+                        "PLAYER ERROR ==================================\n" +
+                        "  jwCode:        " + (event && event.code) + "\n" +
+                        "  jwMessage:     " + (event && event.message) + "\n" +
+                        "  shakaCategory: " + _src.category + " (" + _catName + ")\n" +
+                        "  shakaCode:     " + _src.code + " (" + _codeName + ")\n" +
+                        "  httpStatus:    " + _http + "\n" +
+                        "  isDrmItem:     " + (!!(_it && _it.drm)) + "\n" +
+                        "  drmSystems:    " + ((_it && _it.drm) ? Object.keys(_it.drm).join(",") : "") + "\n" +
+                        "  cdnNode:       " + _node + "\n" +
+                        "  failingUrl:    " + _url + "\n" +
+                        "  lastLoadCall:  " + (_lastLoadCall || "(none recorded)") + "\n" +
+                        "  msSinceLastNetErr: " + (_msSinceNetErr === null ? "(no NETWORK error yet)" : (_msSinceNetErr + "ms")) + "\n" +
+                        "  prevEvent:     " + (window.__mtvaPrevEvent || "(none)") + "\n" +
+                        (_note ? ("  note:          " + _note + "\n") : "") +
+                        "  verify:        open failingUrl in a new tab; if it returns 200 + content there but fails here, the response is missing an Access-Control-Allow-Origin (CORS) header.\n" +
+                        "==========================================================",
+                        { event: event, sourceError: _src, playlistItem: _it, loadHistory: _log }
+                    );
+                })();
+                
+
+
+
+                if (pl.getPlaylistIndex() < pl.getPlaylist().length - 1) {
+                    pl.next();
+                }
+
+                
+
+                    var now = new Date();
+                    if (dataRefreshedAt !== null && (now.getTime() - dataRefreshedAt.getTime) / 1000 > 600) {
+                        dataRefreshCount = 0;
+                    }
+                    
+                    if (event.code === 232404 && dataRefreshCount < 3) {
+                        pl.load(playData);
+                        pl.play();
+                        dataRefreshCount++;
+                        dataRefreshedAt = new Date();
+                    }});
+pl.on("playlistItem", function(event) {
+    try { if (window.__mtvaLastEvent !== "playlistItem") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "playlistItem"; } catch (e) {}
+
+
+// console.log('JWPlayer event playlistItem');
+// Custom_Seek_Bar JWPlayer event handler script
+
+// Reset completion flag when switching to a new playlist item
+hasCompleted             = false;
+var itemDuration         = pl.getDuration() * 1000;
+offset                   = ! +hasBumper || 1 === pl.getPlaylistIndex() ? +startTime : 0;
+allowedDuration          = ! +hasBumper || 1 === pl.getPlaylistIndex() ?
+						   itemDuration - ( +endTime ) - offset :
+						   itemDuration;
+allowedDurationFormatted = formatTimeDiff( allowedDuration );
+isBumperVideo            = !! +hasBumper && pl.getPlaylistIndex() === 0;
+
+
+});
+pl.on("visualQuality", function(event) {
+    try { if (window.__mtvaLastEvent !== "visualQuality") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "visualQuality"; } catch (e) {}
+
+
+// console.log('JWPlayer event visualQuality');
+// Gemius_Manager JWPlayer event handler script
+
+            if (gem.main_content_added && gem.is_main_content()) {
+                if (event.reason == "api") {
+                    var position = !gem_is_live
+                        ? Math.floor(pl.getPosition())
+                        : gemStartDateTimestamp;
+                    var res = event.level.width + "x" + event.level.height;
+                    var label = event.level.label;
+                    var volume = gem.get_actual_volume();
+					var params = { 'quality': res, 'volume': volume };
+
+                    gem_player.programEvent(gem.main_content_id, position, "chngQual", params);
+
+                    if (gem.debug) {
+                        console.log("GEMIUS Program QUALITY change [" + gem.main_content_id + ", offset: " + position + ", resolution: " + res + ", label: " + label + "]");
+                    }
+                }
+            }
+            
+});
+pl.on("adPlay", function(event) {
+    try { if (window.__mtvaLastEvent !== "adPlay") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "adPlay"; } catch (e) {}
+
+
+// console.log('JWPlayer event adPlay');
+// Gemius_Manager JWPlayer event handler script
+
+var adParamsData = gem.getAdParams( event );
+var adId         = adParamsData.adId;
+
+                if (gem.postroll_added) {
+                    // postroll event
+                    gem_player.adEvent(gem.main_content_id, adId, 1000, "play");
+
+                    if (gem.debug) {
+                        console.log("GEMIUS Ad PLAY [postroll, programID: " + gem.main_content_id + ", adID: " + adId + "]");
+                    }
+                } else if (gem.preroll_added) {
+                    // preroll event
+                    gem_player.adEvent(gem.main_content_id, adId, 0, "play", []);
+
+                    if (gem.debug) {
+                        console.log("GEMIUS Ad PLAY [preroll, programID: " + gem.main_content_id + ", adID: " + adId + "]");
+                    }
+                }
+            
+});
+pl.on("adImpression", function(event) {
+    try { if (window.__mtvaLastEvent !== "adImpression") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "adImpression"; } catch (e) {}
+
+
+// console.log('JWPlayer event adImpression');
+// Gemius_Manager JWPlayer event handler script
+
+var adParamsData = gem.getAdParams( event );
+var adId         = adParamsData.adId;
+var adParams     = adParamsData.adParams;
+                
+                if (postrollPlayed && !gem.postroll_added) {
+                    // new postroll content                    
+                    gem_player.newAd(adId, adParams);
+                    
+                    gem.postroll_added = true;
+                    gem.postroll_id = adId;
+                    gem.player_phase = gem_pl_phase.postroll;
+
+                    if (gem.debug) {
+                        console.log("GEMIUS NEW AD [postroll, programID: " + gem.main_content_id + ", adID: " + adId + "]");
+                    }
+
+                } else if (prerollPlayed && !gem.preroll_added) {                    
+                    gem_player.newAd(adId, adParams);
+                    
+                    gem.preroll_added = true;
+                    gem.prerollId = adId;
+                    gem.player_phase = gem_pl_phase.preroll;
+
+                    if (gem.debug) {
+                        console.log("GEMIUS NEW AD [preroll, programID: " + gem.main_content_id + ", adID: " + adId + "]");
+                    }
+                }
+            
+});
+pl.on("adSkipped", function(event) {
+    try { if (window.__mtvaLastEvent !== "adSkipped") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "adSkipped"; } catch (e) {}
+
+
+// console.log('JWPlayer event adSkipped');
+// Gemius_Manager JWPlayer event handler script
+
+var adParamsData = gem.getAdParams( event );
+var adId         = adParamsData.adId;
+
+                if (gem.postroll_added) {
+                    // postroll event
+                    gem_player.adEvent(gem.main_content_id, adId, 1000, "skip");
+
+                    if (gem.debug) {
+                        console.log("GEMIUS Ad SKIP [postroll, programID: " + gem.main_content_id + ", adID: " + adId + "]");
+                    }
+                } else if (gem.preroll_added) {
+                    // preroll event
+                    gem_player.adEvent(gem.main_content_id, adId, 0, "skip");
+
+                    if (gem.debug) {
+                        console.log("GEMIUS Ad SKIP [preroll, programID: " + gem.main_content_id + ", adID: " + adId + "]");
+                    }
+                }
+            
+});
+pl.on("adPause", function(event) {
+    try { if (window.__mtvaLastEvent !== "adPause") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "adPause"; } catch (e) {}
+
+
+// console.log('JWPlayer event adPause');
+// Gemius_Manager JWPlayer event handler script
+
+var adParamsData = gem.getAdParams( event );
+var adId         = adParamsData.adId;
+
+                if (gem.postroll_added) {
+                    // postroll event
+                    gem_player.adEvent(gem.main_content_id, adId, "pause", []);
+
+                    if (gem.debug) {
+                        console.log("GEMIUS Ad PAUSE [postroll, programID: " + gem.main_content_id + ", adID: " + adId + "]");
+                    }
+                } else if (gem.preroll_added) {
+                    // preroll event
+                    gem_player.adEvent(gem.main_content_id, adId, "pause", []);
+
+                    if (gem.debug) {
+                        console.log("GEMIUS Ad PAUSE [preroll, programID: " + gem.main_content_id + ", adID: " + adId + "]");
+                    }
+                }
+            
+});
+pl.on("adComplete", function(event) {
+    try { if (window.__mtvaLastEvent !== "adComplete") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "adComplete"; } catch (e) {}
+
+
+// console.log('JWPlayer event adComplete');
+// Gemius_Manager JWPlayer event handler script
+
+                var adParamsData = gem.getAdParams( event );
+                var adId         = adParamsData.adId;
+
+                if (gem.postroll_added) {
+                    // postroll event
+                    gem_player.adEvent(gem.main_content_id, adId, 1000, "complete");
+
+                    if (gem.debug) {
+                        console.log("GEMIUS Ad COMPLETE [postroll, programID: " + gem.main_content_id + ", adID: " + adId + "]");
+                    }
+                } else if (gem.preroll_added) {
+                    // preroll event
+                    gem_player.adEvent(gem.main_content_id, adId, 0, "complete");
+
+                    if (gem.debug) {
+                        console.log("GEMIUS Ad COMPLETE [preroll, programID: " + gem.main_content_id + ", adID: " + adId + "]");
+                    }
+                }
+
+                gem.player_phase = gem_pl_phase.idle;
+            
+});
+pl.on("playlistComplete", function(event) {
+    try { if (window.__mtvaLastEvent !== "playlistComplete") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "playlistComplete"; } catch (e) {}
+
+
+// console.log('JWPlayer event playlistComplete');
+// IFrame_Message_Handler JWPlayer event handler script
+
+playerEvent(event);
+
+window.parent.postMessage( JSON.stringify( {
+	type: 'playerVideoComplete', message: 'The player has finished the video.'
+} ), '*' );
+});
+pl.on("time", function(event) {
+    try { if (window.__mtvaLastEvent !== "time") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "time"; } catch (e) {}
+
+
+// console.log('JWPlayer event time');
+// Custom_Seek_Bar JWPlayer event handler script
+
+var itemDuration = pl.getDuration() * 1000;
+var absMs        = event.position * 1000;
+var isLastItem   = pl.getPlaylistIndex() === pl.getPlaylist().length - 1;
+
+if ( pl.getDuration() == 'Infinity' ) {
+	document.getElementById( 'seek_progress' ).style.width = '0%';
+	return;
+}
+
+offset = ! +hasBumper || pl.getPlaylistIndex() === 1 ? +startTime : 0;
+
+if ( allowedDuration <= 0 ) {
+	allowedDuration          = ! +hasBumper || pl.getPlaylistIndex() === 1 ?
+							   itemDuration - ( +endTime ) - offset :
+							   itemDuration;
+	allowedDurationFormatted = formatTimeDiff( allowedDuration );
+}
+
+if ( ! isBumperVideo && absMs < offset ) {
+	pl.seek( offset / 1000 );
+} else if ( allowedDuration > 0 ) {
+	var durEl = document.querySelector( '.jw-text-duration' );
+
+	if ( durEl.innerHTML !== allowedDurationFormatted ) {
+		durEl.innerHTML = allowedDurationFormatted;
+	}
+
+	if ( absMs < offset + allowedDuration - endWindowMs ) {
+		windowCompleteSent = false;
+	}
+
+	// Only enforce end limit if not yet completed
+	if ( absMs >= offset + allowedDuration - endWindowMs && !hasCompleted ) {
+		if ( !! +hasBumper && ! isLastItem ) {
+			pl.playlistNext();
+		} else {
+			// Mark as completed and pause at the very end
+			hasCompleted = true;
+			pl.pause();
+
+			// MTVA-30062: playback is stopped inside the trim window, so it never reaches
+			// the end of the media and JW never fires its own complete event. Without it
+			// the watchdog never learned that the video was finished and a fully watched
+			// video stayed in the "continue watching" widget for good. Report it once per
+			// playthrough; the parent maps this to the watchdog finish event.
+			if ( isLastItem && ! windowCompleteSent &&
+				 typeof playerEvent === 'function' )
+			{
+				windowCompleteSent = true;
+				playerEvent( { type: 'complete' } );
+			}
+
+			// Seek to the actual end position to allow natural completion
+			pl.seek( ( offset + allowedDuration ) / 1000 );
+		}
+	} else if ( absMs === allowedDuration && !hasCompleted ) {
+		if ( !! +hasBumper && ! isLastItem ) {
+			pl.playlistNext();
+		} else {
+			hasCompleted = true;
+			pl.pause();
+		}
+	}
+
+	elapsedEl.innerHTML = formatTimeDiff( absMs - offset );
+}
+
+var relativeMs           = Math.min( absMs - offset, allowedDuration );
+var relativePosition     = Math.round( ( relativeMs / allowedDuration ) * 10000 ) / 100;
+
+if ( isLastItem && absMs >= offset + allowedDuration - endWindowMs ) {
+	relativePosition = 100;
+}
+
+document.getElementById( 'seek_progress' ).style.width = Math.max( 0, Math.min( relativePosition, 100 ) ) + '%';
+// IFrame_Message_Handler JWPlayer event handler script
+
+if ( ! isBumperVideo && ! messageSent &&
+	 absMs >= ( allowedDuration - displayTime * 1000 ) &&
+	 ( hasBumper === '0' || pl.getPlaylistIndex() === 1 )
+) {
+	window.postMessage( { type: 'video-near-end' }, '*' );
+	messageSent = true;
+} else if (messageSent && absMs < 2000) {
+	messageSent = false;
+}
+});
+pl.on("autostartNotAllowed", function(event) {
+    try { if (window.__mtvaLastEvent !== "autostartNotAllowed") { window.__mtvaPrevEvent = window.__mtvaLastEvent; } window.__mtvaLastEvent = "autostartNotAllowed"; } catch (e) {}
+
+
+// console.log('JWPlayer event autostartNotAllowed');
+// IFrame_Message_Handler JWPlayer event handler script
+
+// If autostart was requested but blocked by browser, mute and retry
+// Use setMuteWithoutPersist to not affect user's saved mute preference
+if ( false ) {
+	setMuteWithoutPersist( true );
+	pl.play();
+}
+
+window.parent.postMessage( JSON.stringify( {
+		type:      'player',
+		message:   event.error,
+		iframeURL: window.location.href,
+		config:    pl.getConfig(),
+		event:     event,
+		duration:  pl.getDuration()
+	} ), '*' );
+});
+});
+        //# sourceURL=JwPlayerEventHandlers</script>
+<link rel='stylesheet' href='//player.mediaklikk.hu/playernew/public/css/custom-style.css'>
+
+    <script>
+        
+    // init stream status checker
+    Stream_Status_Checker("//player.mediaklikk.hu/playernew/public/stream/mtv4live.json", 0, 480, "f27880f68e8c3d99892db930", "");
+    
+        
+    // init ga block handler
+    PageViewCollector("live", "mtv4live", "https://player.mediaklikk.hu/playernew/collect.php", "UA-46667006-4", 300);
+    
+
+        // STARTING custom scripts
+
+        // Js_Extends Custom script
+
+(
+	function () {
+		if ( window && window.addFilter && ( typeof window.addFilter ) === 'function' ) {
+                    return;                    
+                }
+                
+		var hooks          = { actions: {}, filters: {} };
+		window.returnTrue  = function () {
+			return true;
+                };
+		window.returnFalse = function () {
+			return false;
+		};
+                
+		function addHook( type, name, callback, priority ) {
+			if ( ! hooks[ type ] || ! hooks[ type ][ name ] ) {
+                        hooks[type][name] = [];
+                    }
+                    
+                    if(!callback || (typeof callback) !== "function") {
+                        return false;
+                    }
+                    
+			var i = hooks[ type ][ name ].length - 1;
+                    
+                    while(i >= 0) {
+				if ( hooks[ type ][ name ][ i ].priority <= priority ) {
+                            break;
+                        }
+                        
+                        i--;
+                    }
+                    
+			hooks[ type ][ name ]
+			.splice( i + 1, 0, { priority: priority, callback: callback } );
+                    
+                    return true;
+                }
+                
+		function removeHook( type, name, callback ) {
+			if ( ! hooks[ type ] || ! hooks[ type ][ name ] ) {
+                        return false;
+                    }
+                    
+			var i = 0;
+                    
+			while ( i < hooks[ type ][ name ].length ) {
+                        if(hooks[type][name][i]["callback"] === callback) {
+					hooks[ type ][ name ].splice( i, 1 );
+                            
+                            return true;
+                        }
+                        
+                        i++;
+                    }
+                    
+                    return false;
+                }
+                
+		window.getFilters   = function ( name ) {
+			return ( hooks.filters && hooks.filters[ name ] ) || [];
+		};
+		window.addFilter    = function ( name, callback, priority ) {
+			return addHook( 'filters', name, callback, priority || 10 );
+		};
+		window.removeFilter = function ( name, callback ) {
+			return removeHook( 'filters', name, callback );
+		};
+		window.applyFilters = function ( name, value ) {
+			var params = Array.prototype.slice.call( arguments, 2 );
+                
+			if ( ! hooks.filters || ! hooks.filters[ name ] ) {
+                        return value;
+                    }
+                    
+			var i = 0;
+                    
+			while ( i < hooks.filters[ name ].length ) {
+                        try {
+					value = hooks.filters[ name ][ i ][ 'callback' ]
+					.apply( null, [ value ].concat( params ) );
+                        } catch (e) {
+                            console.error("Filter ERROR - ", e, i, hooks.filters[name][i].priority);
+                        }
+                        
+                        i++;
+                    }
+                    
+                    return value;
+		};
+		window.getActions   = function ( name ) {
+			return ( hooks.actions && hooks.actions[ name ] ) || [];
+		};
+		window.addAction    = function ( name, callback, priority ) {
+			return addHook( 'actions', name, callback, priority || 10 );
+		};
+		window.removeAction = function ( name, callback ) {
+			return removeHook( 'actions', name, callback );
+		};
+		window.doAction     = function ( name ) {
+			var params = Array.prototype.slice.call( arguments, 1 );
+                
+			if ( ! hooks.actions || ! hooks.actions[ name ] ) {
+                        return;
+                    }
+                    
+			var i = 0;
+                    
+			while ( i < hooks.actions[ name ].length ) {
+                        try {
+					hooks.actions[ name ][ i ][ 'callback' ]
+					.apply( null, params );
+                        } catch (e) {
+                            console.error("Action ERROR - ", e, i, hooks.actions[name][i].priority);
+                        }
+                        
+                        i++;
+                    }
+		};
+            })();
+        
+
+
+// Consent_Decide_Handler Custom script
+
+(
+	function () {
+		if ( ! window.inIframe || ( typeof window.inIframe ) !== 'function' ) {
+                    window.inIframe = function() {
+                        try {
+                          return window.self !== window.top;
+                        } catch (e) {}
+                        
+                        return true;
+                    }                    
+                }
+                
+                if ( !window.inIframe() ) {
+                    return;                               
+                } else {
+					if ( window.doAction ) {
+						window.doAction( 'player.consent_state', true );
+					}
+                }
+                
+		if ( ! window.__tcfapi || ( typeof window.__tcfapi ) !== 'function' ) {
+			function __tcfapi( command, version, callback, parameter ) {
+				if ( parameter === undefined ) {
+					parameter = null;
+				}
+
+				if ( ! window.tcfApiState ) {
+                            window.tcfApiState = {};
+                        }
+                        
+				var callId                    = 'player-' + command + '-' + Date.now();
+				window.tcfApiState[ command ] = { callId: callId, callback: callback };
+                        
+				window.top.postMessage( {
+					__tcfapiCall: {
+						command:   command,
+						version:   version,
+						parameter: parameter,
+						callId:    callId
+					}
+				}, '*' );
+                    }
+                    
+                    window.addEventListener("message", function(message) {
+                        if ( message.origin !== 'https://mediaklikk.hu' ) {
+                            return;
+                        }
+                          
+						if ( ! message.data || ! message.data[ '__tcfapiReturn' ] ) {
+                            return;
+                        }
+                        
+                        var tcfapiReturn = message.data["__tcfapiReturn"];
+                        
+						Object.keys( window.tcfApiState || {} ).forEach(
+							function ( command ) {
+								var state    = window.tcfApiState[ command ];
+								var callId   = state.callId;
+								var callback = state.callback;
+                            
+								if ( tcfapiReturn.callId !== callId || ( typeof callback ) !== 'function' ) {
+                                return;
+                            }
+
+                            try {
+								callback(
+									tcfapiReturn.returnValue,
+									tcfapiReturn.success
+								);
+                            } catch (e) {
+                                console.error("Tcfapi callback ERROR", e);
+                            }
+                        })
+                    });
+                }
+
+                window.addEventListener( "load", function () {
+					__tcfapi( 'ping', 2, function ( pingReturn, pingSuccess ) {
+						var isTcDisabled = pingReturn.displayStatus === 'disabled';
+                   
+                        if(!pingSuccess) {
+                            return;                                                             
+                        }
+                        
+						__tcfapi( 'addEventListener', 2, function ( tcData, success ) {
+								var consentState = (
+                                ( tcData && tcData.eventStatus === "tcloaded" && isTcDisabled ) || 
+                                ( success && tcData && tcData.eventStatus === "useractioncomplete" )
+                            );
+                            
+							if ( window.doAction ) {
+								window.doAction( 'player.consent_state', consentState );
+							}
+                            
+							if ( consentState ) {
+								__tcfapi( 'removeEventListener', 2, null, tcData.listenerId );
+							} 
+                        })   
+                    });
+                });
+            })();
+        
+
+
+// IFrame_Message_Handler Custom script
+
+var displayTime = '';
+var messageSent = false;
+var allowedMessageOrigins = ["https:\/\/mediaklikk.hu","https:\/\/m4sport.hu","https:\/\/hirado.hu","https:\/\/petofilive.hu","https:\/\/dev-api.mtva.appsters.me","https:\/\/player.hermeszsoft.hu"];
+
+// MTVA-29566: duration and position answer for whatever playlist item is running, so
+// during a pre-roll they describe the ad. The parent needs to know which item produced
+// them before it writes them into the watchdog record of the content.
+function playerEvent(e) {
+	return window.parent.postMessage( JSON.stringify( {
+		type:           'player',
+		iframeURL:      window.location.href,
+		duration:       pl.getDuration(),
+		position:       pl.getPosition(),
+		playlistIndex:  getPlaylistIndex(),
+		playlistLength: getPlaylistLength(),
+		event:          e
+	} ), '*' );
+}
+
+function getPlaylistIndex() {
+	return typeof pl.getPlaylistIndex === 'function' ?
+		   pl.getPlaylistIndex() :
+		   null;
+}
+
+function getPlaylistLength() {
+	var playlist = typeof pl.getPlaylist === 'function' ? pl.getPlaylist() : null;
+
+	return playlist ? playlist.length : null;
+}
+
+// MTVA-29566: a seek issued before the media is loaded is dropped - JW has nothing to seek
+// in while getDuration() is 0, and during a pre-roll the target lies outside the item that
+// is running. The parent asks for a stored position to be restored as soon as it knows one,
+// which is earlier than either condition clears, so hold the request and apply it on the
+// first time tick that can honour it.
+var pendingSeek = null;
+
+function applyPendingSeek() {
+	if ( pendingSeek === null ) {
+		return;
+	}
+
+	var duration       = pl.getDuration();
+	var playlistLength = getPlaylistLength();
+	var isContentItem  = ! playlistLength ||
+						 getPlaylistIndex() === playlistLength - 1;
+
+	if ( ! isContentItem || ! ( duration > 0 ) || pendingSeek >= duration ) {
+		return;
+	}
+
+	var target  = pendingSeek;
+	pendingSeek = null;
+	pl.seek( target );
+}
+
+pl.on( 'time', applyPendingSeek );
+
+function isJsonString( str ) {
+	try {
+		JSON.parse( str );
+	} catch ( e ) {
+		return false;
+	}
+	return true;
+}
+
+var playAttemptFromMessage = false;
+
+// Set mute without affecting localStorage (for external commands from parent frame)
+// This keeps the user's global mute preference intact
+function setMuteWithoutPersist( mute ) {
+	var savedPref = localStorage.getItem( 'jwplayer.mute' );
+	pl.setMute( mute );
+
+	if ( savedPref !== null ) {
+		localStorage.setItem( 'jwplayer.mute', savedPref );
+	} else {
+		localStorage.removeItem( 'jwplayer.mute' );
+	}
+}
+
+pl.on( 'playAttemptFailed', function() {
+	// Browser blocked play attempt, mute and retry
+	if ( playAttemptFromMessage ) {
+		playAttemptFromMessage = false;
+		setMuteWithoutPersist( true );
+		pl.play();
+	}
+} );
+
+window.addEventListener( 'message', function ( message ) {
+	if ( allowedMessageOrigins.indexOf( message.origin ) === -1 ) {
+		return;
+	}
+
+	var JsonData = isJsonString( message.data ) ?
+				   JSON.parse( message.data ) :
+				   null;
+
+	if ( ! JsonData || ! JsonData.type || JsonData.type !== 'player' ) {
+		return;
+	}
+
+	if ( JsonData.state.startsWith( 'get' ) ) {
+		return window.parent.postMessage( JSON.stringify( {
+			type:        'player',
+			iframeURL:   window.location.href,
+			getRequest:  JsonData.state,
+			getResponse: pl[ JsonData.state ]()
+		} ), '*' );
+	}
+
+	if ( (
+			 [ 'play', 'seek', 'pause' ].includes( JsonData.state ) &&
+			 pl.getState() === 'complete'
+		 ) || (
+			 pl.getState() === 'playing' && JsonData.state === 'play'
+		 ) )
+	{
+		return;
+	}
+
+	// Handle play command with fallback for browser blocking via playAttemptFailed event
+	if ( JsonData.state === 'play' ) {
+		playAttemptFromMessage = true;
+		pl.play();
+		return;
+	}
+
+	// Handle unmute attempt - browser may block and pause video in cross-origin iframe
+	if ( JsonData.state === 'setMute' && JsonData.param === false ) {
+		var stateBeforeUnmute = pl.getState();
+		setMuteWithoutPersist( false );
+		// Check if browser blocked unmute and paused the video
+		setTimeout( function() {
+			if ( stateBeforeUnmute === 'playing' && pl.getState() === 'paused' ) {
+				// Browser blocked unmute, resume playback muted
+				setMuteWithoutPersist( true );
+				pl.play();
+			}
+		}, 50 );
+		return;
+	}
+
+	// Handle mute command from parent - use wrapper to preserve localStorage
+	if ( JsonData.state === 'setMute' ) {
+		setMuteWithoutPersist( JsonData.param );
+		return;
+	}
+
+	if ( JsonData.state === 'seek' ) {
+		pendingSeek = +JsonData.param;
+		applyPendingSeek();
+		return;
+	}
+
+	if ( !! JsonData.param ) {
+		pl[ JsonData.state ]( JsonData.param );
+	} else {
+		pl[ JsonData.state ]();
+	}
+} );
+
+
+// Focus_entry Custom script
+
+        var isFirstEntry = true;
+
+        document.addEventListener("keyup", function( e ) {
+            if (isFirstEntry && e.keyCode === 9) {
+                e.target.classList.add("jw-tab-focus");
+                isFirstEntry = false;
+            }
+        });
+
+
+// BroadcastTracker Custom script
+BroadcastTracker("//mediaklikk.hu/iface/broadcast/{date}/broadcast_{channelid}.xml", 30)
+
+
+// Custom_Seek_Bar Custom script
+
+var hasBumper                = '0';
+var startTime                = '';
+var endTime                  = '';
+var seekBar                  = document.getElementById( 'custom_seekbar' );
+var allowedDuration          = 0;
+var allowedDurationFormatted = '';
+var isDragging               = false;
+var offset                   = 0;
+var isBumperVideo            = !! +hasBumper;
+var endWindowMs              = 300;
+var endSeekMs                = 310;
+var endReplayMs              = 500;
+var windowCompleteSent       = false;
+var tooltipContainer;
+var tooltipTime;
+var tooltipWidth;
+var elapsedEl;
+var isSeekbarPlaced          = setInterval( function ( _ ) {
+	if ( pl.isReady() ) {
+		if ( seekBar?.parentElement?.tagName === 'DIV' ) {
+			clearInterval( isSeekbarPlaced );
+		} else {
+			pl.trigger( 'ready' );
+		}
+	}
+}, 1000 );
+var isInteracted             = false;
+var hasCompleted             = false;
+
+window.addEventListener( 'mousemove', function ( e ) {
+	if ( typeof seekBar === 'undefined' ) {
+		return;
+	}
+	
+	if ( pl.getDuration() == 'Infinity' ) {
+		document.getElementById( 'seek_progress' ).style.width = '0%';
+		return;
+	}
+
+	var seekTime = getSeekTime( e );
+
+	if ( isDragging ) {
+		pl.seek( seekTime / 1000 );
+	}
+
+	if ( typeof tooltipContainer !== 'undefined' ) {
+		tooltipContainer.style.transform = 'translateX(' + ( e.clientX - tooltipWidth ) + 'px)';
+	}
+
+	if ( typeof tooltipTime !== 'undefined' ) {
+		tooltipTime.dataset.time = formatTimeDiff( seekTime - offset );
+		tooltipTime.innerHTML    = tooltipTime.dataset.time;
+	}
+} );
+
+window.addEventListener( 'mouseup', function ( _ ) {
+	isDragging = false;
+} );
+
+function getClientX( event ) {
+	if ( event.touches && event.touches.length ) {
+		return event.touches[ 0 ].clientX;
+	}
+
+	if ( event.changedTouches && event.changedTouches.length ) {
+		return event.changedTouches[ 0 ].clientX;
+	}
+
+	return event.clientX;
+}
+
+function getSeekTime( event ) {
+	var padding       = 12;
+	var rect          = seekBar?.getBoundingClientRect();
+	var clickPosition = ( getClientX( event ) - rect?.left - padding ) / ( rect?.width - ( padding * 2 ) );
+	clickPosition     = Math.max( 0, Math.min( 1, clickPosition ) );
+	var seekTime      = offset + clickPosition * allowedDuration;
+
+	return Math.min( seekTime, offset + allowedDuration - endSeekMs );
+}
+
+function updateSeekTooltip( clientX, seekTime ) {
+	if ( typeof tooltipContainer !== 'undefined' && tooltipContainer ) {
+		tooltipContainer.style.transform = 'translateX(' + ( clientX - tooltipWidth ) + 'px)';
+	}
+
+	if ( typeof tooltipTime !== 'undefined' && tooltipTime ) {
+		tooltipTime.dataset.time = formatTimeDiff( seekTime - offset );
+		tooltipTime.innerHTML    = tooltipTime.dataset.time;
+	}
+}
+
+function padZero( n ) {
+	return n < 10 ? '0' + n : '' + n;
+}
+
+function formatTimeDiff( ms ) {
+	var absMs   = Math.abs( ms );
+	var hours   = Math.floor( ( absMs % ( 24 * 60 * 60 * 1000 ) ) / ( 60 * 60 * 1000 ) );
+	var minutes = Math.floor( ( absMs % ( 60 * 60 * 1000 ) ) / ( 60 * 1000 ) );
+	var seconds = Math.floor( ( absMs % ( 60 * 1000 ) ) / 1000 );
+
+	return ( hours ? hours + ':' : '' ) + padZero( minutes ) + ':' + padZero( seconds );
+}
+
+
+
+        // END of custom scripts
+
+//# sourceURL=InitPlayerInternalScripts</script><div id="custom_seekbar" class="jw-slider-horizontal jw-chapter-slider-time">
+<div class="timesegment">
+    <div id="seek_progress" style="width:0;"></div>
+    <div class="seek-background"></div>
+</div></div><script>
+    document.addEventListener("video-url-loaded", function(event) { 
+        pl.trigger("ready")
+    });
+</script>
+            <div id="nextItemContainer" style="display: none;"></div>
+
+            <script>
+                var autostartTime = '0';
+                var startNextVodTimer = null;
+                var messageListenerAdded = false;
+    
+                function fetchAndPlayItem(item, triggerType) {
+                    pl.pause();
+
+                    var token = item.getAttribute("data-token");
+//                    console.log("Fetching and playing next item:", item, "Trigger type:", triggerType, "token:", token);
+                    var image = item.getAttribute("data-image");
+                    var title = item.getAttribute("data-title");
+                    var nextItemContainer = document.getElementById("nextItemContainer");
+
+                    if (!token) {
+                        console.error("Missing token for item");
+                        return;
+                    }
+
+                    var fetchUrl = "/playernew/core/player/get_video_url.php?token=" + encodeURIComponent(token);
+                    var xhr      = new XMLHttpRequest();
+					
+                    xhr.open( 'GET', fetchUrl, true );
+                    xhr.onreadystatechange = function () {
+                        if (xhr.readyState === 4) {
+                            if (xhr.status === 200) {
+                                try {
+                                    var data = JSON.parse( xhr.responseText );
+
+                            if (!data.url) {
+                                throw new Error("Video URL not found in response");
+                            }
+
+                            pl.load({
+                                file: data.url,
+                                image: image,
+                                title: title,
+                                token: token
+                            });
+                            document.dispatchEvent(new Event("video-url-loaded", {bubbles: true}));
+                            pl.play();
+
+                            if (nextItemContainer) {
+                                nextItemContainer.style.display = "none";
+                            }
+
+                            window.parent.postMessage(
+                                { 
+                                    type: "load-next-item", 
+                                    trigger: triggerType, 
+                                    postId: item.getAttribute("data-postid") 
+                                },
+                                "*"
+                            );
+
+                            if (triggerType === "timeout") {
+                                item.remove();
+                            }
+                                } catch ( error ) {
+                                    console.error( 'Error parsing response or loading video:', error );
+                                }
+                            } else {
+                                console.error( 'Error loading next item video (' + triggerType + ' ): ' + xhr.statusText );
+                            }
+                        }
+                    };
+                    xhr.send();
+                }
+
+                function appendItemToNextItemContainer(data) {
+                    var nextItemContainer = document.getElementById("nextItemContainer");
+
+                    if (!nextItemContainer) {
+                        console.warn("Next item container not found.");
+                        return;
+                    }
+                        nextItemContainer.innerHTML = "";
+
+                        var item = document.createElement("div");
+                        item.className = "nextItem item onPlayer";
+                        item.setAttribute("data-token", data.token);
+                        item.setAttribute("data-postid", data.postId);
+                        item.setAttribute("data-permalink", data.permalink);
+                        item.setAttribute("data-title", data.title);
+                        item.setAttribute("data-postdate", data.postDate);
+                        item.setAttribute("data-length", data.length);
+                        item.setAttribute("data-availableuntil", data.availableUntil);
+                        item.setAttribute("data-agelimit", data.ageLimit);
+                        item.setAttribute("data-lead", data.lead);
+                        item.setAttribute("data-description", data.description);
+                        item.setAttribute("data-tags", JSON.stringify(data.tags));
+                        item.setAttribute("data-categories", JSON.stringify(data.categories));
+
+                        item.innerHTML =
+                            '<div class="best-vod-video" style="background-image: url(\'' + data.image + '\');" alt=""></div>' +
+                            '<p>' + data.title + '</p>' +
+                            '<div class="circular-loader">' +
+                                '<svg viewBox="0 0 60 60">' +
+                                    '<circle cx="30" cy="30" r="25" />' +
+                                    '<circle class="progress" cx="30" cy="30" r="25" />' +
+                                '</svg>' +
+                                '<div class="play-icon"></div>' +
+                            '</div>' +
+                            '<div id="cancelNextItem"></div>';
+
+                        nextItemContainer.appendChild(item);
+
+                        var cancelNextItem = item.querySelector("#cancelNextItem");
+                        if (cancelNextItem) {
+                            cancelNextItem.addEventListener("click", function (event) {
+                                event.stopPropagation();
+                                clearTimeout(startNextVodTimer);
+								nextItemContainer.style.display = "none";
+                                window.parent.postMessage(
+                                    { type: "user-activity", cancelled: false },
+                                    "*"
+                                );
+                            });
+                        }
+
+                        item.addEventListener("click", function (event) {
+                            event.stopPropagation();
+                            clearTimeout(startNextVodTimer);
+                            /* Countdown item container click */
+                            fetchAndPlayItem(item, "click");
+                        });
+                }
+
+                function startNextItemTimeout() {
+                    var nextItemContainer = document.getElementById("nextItemContainer");
+                    var item = nextItemContainer.querySelector(".item");
+                    var loader = nextItemContainer.querySelector(".circular-loader");
+
+                    if (!item || !loader) return;
+
+                        clearTimeout( startNextVodTimer );
+
+                        nextItemContainer.style.display = "block";
+                        loader.classList.add("start-animation");
+
+                        startNextVodTimer = setTimeout(function () {
+                            /* Countdown item container timeout */
+							fetchAndPlayItem(item, "timeout");
+                        }, autostartTime * 1000);
+                    }
+
+
+                function handleMessageEvent(event) {
+                    if (!event.data) return;
+    
+                    if (event.data.type === "updateNextItemData") {
+                        appendItemToNextItemContainer(event.data.data);
+                    } else if (event.data.type === "video-near-end") {
+                        startNextItemTimeout();
+                    } else if (event.data.type === "load-video") {
+						var title = event.data.data?.title;
+						var image = event.data.data?.image;
+						var token = event.data.data?.token;
+						var postId = event.data.data?.postId;
+
+                        if (!token) {
+                            console.error("Missing token in load-video event");
+                            return;
+                        }
+
+                        // Create a temporary item element with required data attributes
+                        var tempItem = document.createElement("div");
+                        tempItem.setAttribute("data-title", title);
+                        tempItem.setAttribute("data-image", image);
+                        tempItem.setAttribute("data-token", token);
+                        if (postId) {
+                            tempItem.setAttribute("data-postid", postId);
+                        }
+
+                        /* Direct video change from main page */
+                        fetchAndPlayItem(tempItem, "direct");
+                    }
+                }
+
+                function addMessageListener() {
+                    if (!messageListenerAdded) {
+                        window.addEventListener("message", handleMessageEvent);
+                        messageListenerAdded = true;
+                    }
+                }
+
+                pl.on("ready", function () {
+                    setTimeout(function () {
+                        var controls = document.querySelector(".jw-controls");
+                        var nextItem = document.getElementById("nextItemContainer");
+
+                        if (controls && nextItem && !controls.contains(nextItem)) {
+                            controls.appendChild(nextItem);
+                        }
+                    }, 100);
+                });
+
+                addMessageListener();
+            </script>
+        <!-- Date: 2026-12-07 15:12:14, Server: m-play-webapp-c, Processing time: 56ms, Client IP: 203.0.113.7, Client Location: US, Environment: ÉLES -->
+        <script type="text/javascript">
+var channelIdString = 'mtv4live';
+console.group('Player_mtv4live');
+console.log('Redirector Live returned http code [200], time: 47ms');
+console.log('Generation summary: Date: 2026-12-07 15:12:14, Server: m-play-webapp-c, Processing time: 56ms, Client IP: 203.0.113.7, Client Location: US, Environment: ÉLES');
+console.groupEnd();
+</script>
+    </body>
+</html>

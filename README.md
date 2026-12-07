@@ -102,7 +102,7 @@ See [docs/clients.md](docs/clients.md) for step-by-step setup.
 
 ## Status
 
-Version 0.2 is a full rewrite. The program guide for the MTVA channels comes from mediaklikk.hu and is tested against a real captured response. The stream extractors are tested against reconstructed sample pages and **have not yet been confirmed against the live site**; that is the first roadmap item. The roadmap is tracked in [GitHub issues](https://github.com/t3knoid/MagyarTV/issues).
+Version 0.2 is a full rewrite. The program guide for the MTVA channels comes from mediaklikk.hu and is tested against a real captured response. The mediaklikk stream extractor is tested against real player pages for every MTVA channel (captured Dec 2026). The Hatoscsatorna extractor is still tested only against a reconstructed sample page. The roadmap is tracked in [GitHub issues](https://github.com/t3knoid/MagyarTV/issues).
 
 ## Channels
 

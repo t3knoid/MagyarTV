@@ -36,8 +36,6 @@ channels:
     video: mtv4live
     logo: m4.png
     guide: { source: mediaklikk, id: 30 }
-    enabled: false
-    geo_note: Geo-restricted to Hungary since Feb 2018.
 
   - id: m5
     name: M5

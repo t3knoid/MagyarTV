@@ -1,13 +1,64 @@
+import re
+
 import httpx
 import pytest
 import respx
 
+from magyartv.channels import load_channels
 from magyartv.models import Channel
 from magyartv.sources import SourceError
 from magyartv.sources.html_video import HtmlVideoSource, extract_video_src
 from magyartv.sources.mediaklikk import REFERER, MediaklikkSource, extract_stream_url
 
-from .conftest import fixture_text
+from .conftest import FIXTURES, ROOT, fixture_text
+
+# Real player pages captured from player.mediaklikk.hu (see tests/fixtures/README.md).
+MEDIAKLIKK_VIDEOS = [
+    c.options["video"]
+    for c in load_channels(ROOT / "channels.yaml")
+    if c.source == "mediaklikk"  # disabled channels too, so they're ready to re-enable
+]
+# Shape of a live URL: CDN node / channel / signed hash / expiry / index.m3u8?v=...ip:<viewer>
+LIVE_URL = re.compile(
+    r"^https://c\d+-node\d+-cdn\.connectmedia\.hu/\d+/[0-9a-f]{32}/[0-9a-f]+/index\.m3u8\?v=\S+$"
+)
+
+
+def live_page(video: str) -> str:
+    """Newest saved real page for one mediaklikk `video` id."""
+    pages = sorted(FIXTURES.glob(f"mediaklikk_player_{video}_*.html"))
+    assert pages, f"no real player page saved for {video}; see tests/fixtures/README.md"
+    return pages[-1].read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("video", MEDIAKLIKK_VIDEOS)
+def test_mediaklikk_live_page(video):
+    url = extract_stream_url(live_page(video))
+    assert LIVE_URL.match(url), url
+    assert "\\" not in url  # JSON escaping (\/) undone
+
+
+def test_mediaklikk_live_page_exact():
+    # The real page carries the URL as `var playData = [{"file":"https:\/\/..."}]`.
+    assert extract_stream_url(live_page("mtv1live")) == (
+        "https://c201-node61-cdn.connectmedia.hu/110301/"
+        "77501ff99c6e516054d35e0556e2aa35/6b16bebc/index.m3u8?v=5iip:203.0.113.7"
+    )
+
+
+@respx.mock
+async def test_mediaklikk_resolve_live_page():
+    respx.get("https://player.mediaklikk.hu/playernew/player.php?video=dunalive").mock(
+        return_value=httpx.Response(200, text=live_page("dunalive"))
+    )
+    ch = Channel(
+        id="duna", name="Duna", number=6, source="mediaklikk", options={"video": "dunalive"}
+    )
+    async with httpx.AsyncClient() as c:
+        stream = await MediaklikkSource(c).resolve(ch)
+    assert LIVE_URL.match(stream.url)
+    assert "/110303/" in stream.url  # Duna's own stream, not another channel's
+    assert stream.headers == {"Referer": REFERER}
 
 
 def test_mediaklikk_jw_player_config():
