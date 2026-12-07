@@ -65,7 +65,7 @@ tv.example.home {
 
 ## Geo-restrictions
 
-Some MTVA channels only play from Hungarian IP addresses (M4 Sport since 2018). Upstream sees the server's IP, not the viewer's. If you need those channels, the server's outbound traffic has to leave from Hungary. Check that this is allowed by the broadcaster's terms first.
+Some MTVA channels have at times only played from Hungarian IP addresses (M4 Sport from 2018; it plays from the US again as of Dec 2026). Upstream sees the server's IP, not the viewer's. If you need those channels, the server's outbound traffic has to leave from Hungary. Check that this is allowed by the broadcaster's terms first.
 
 ## Health checks
 

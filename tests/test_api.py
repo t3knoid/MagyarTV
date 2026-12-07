@@ -17,9 +17,20 @@ def test_healthz(client):
     assert r.status_code == 200 and r.json()["status"] == "ok"
 
 
-def test_channels_lists_enabled_only(client):
-    ids = [c["id"] for c in client.get("/api/channels").json()]
-    assert "m1" in ids and "m4" not in ids  # m4 disabled (geo-blocked)
+def test_channels_lists_enabled_only(settings, tmp_path):
+    # Own channel list, so the test doesn't depend on which real channels are disabled.
+    settings.channels_file = tmp_path / "channels.yaml"
+    settings.channels_file.write_text(
+        "channels:\n"
+        "  - {id: shown, name: Shown, number: 1, source: direct, url: 'https://a.hu/x.m3u8'}\n"
+        "  - {id: hidden, name: Hidden, number: 2, source: direct, url: 'https://a.hu/y.m3u8',"
+        " enabled: false}\n",
+        encoding="utf-8",
+    )
+    with TestClient(create_app(settings, background=False)) as c:
+        ids = [ch["id"] for ch in c.get("/api/channels").json()]
+        assert ids == ["shown"]
+        assert "hidden" not in c.get("/playlist.m3u").text
 
 
 def test_playlist(client):
