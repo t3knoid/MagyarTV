@@ -1,0 +1,90 @@
+"""Channel list, M3U playlist, and XMLTV guide."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+
+from ..epg import xmltv
+from ..playlist import render_m3u
+from ..sources import SourceError
+from .deps import absolute, logo_url, require_auth, state
+
+router = APIRouter(dependencies=[Depends(require_auth)])
+
+
+def _prog(p) -> dict | None:
+    if p is None:
+        return None
+    return {
+        "title": p.title,
+        "start": p.start.isoformat(),
+        "stop": p.stop.isoformat(),
+        "description": p.description,
+        "category": p.category,
+    }
+
+
+@router.get("/api/channels")
+async def list_channels(request: Request) -> list[dict]:
+    st = state(request)
+    guide = st.epg.now_next()
+    out = []
+    for ch in st.registry.all():
+        progs = guide.get(ch.id, [])
+        out.append(
+            {
+                "id": ch.id,
+                "name": ch.name,
+                "number": ch.number,
+                "logo": logo_url(request, ch),
+                "stream": absolute(request, f"/stream/{ch.id}/index.m3u8"),
+                "now": _prog(progs[0] if progs else None),
+                "next": _prog(progs[1] if len(progs) > 1 else None),
+                "error": st.resolver.last_error.get(ch.id),
+                "geo_note": ch.geo_note,
+            }
+        )
+    return out
+
+
+@router.post("/api/channels/{channel_id}/refresh")
+async def refresh_channel(channel_id: str, request: Request) -> dict:
+    st = state(request)
+    if st.registry.get(channel_id) is None:
+        raise HTTPException(404, "unknown channel")
+    try:
+        stream = await st.resolver.resolve(channel_id, force=True)
+    except SourceError as e:
+        raise HTTPException(502, str(e)) from e
+    return {"id": channel_id, "upstream": stream.url}
+
+
+@router.get("/playlist.m3u")
+async def playlist(request: Request) -> Response:
+    st = state(request)
+    body = render_m3u(
+        st.registry.all(),
+        stream_url=lambda ch: absolute(request, f"/stream/{ch.id}/index.m3u8"),
+        logo_url=lambda ch: logo_url(request, ch),
+        epg_url=absolute(request, "/epg.xml"),
+    )
+    return Response(body, media_type="audio/x-mpegurl")
+
+
+@router.get("/epg.xml")
+async def epg_xml(request: Request) -> Response:
+    st = state(request)
+    body = xmltv.render(
+        st.registry.all(),
+        st.epg.programs(hours=st.settings.epg_days * 24),
+        logo_url=lambda ch: logo_url(request, ch),
+    )
+    return Response(body, media_type="application/xml")
+
+
+@router.get("/api/epg/{channel_id}")
+async def epg_channel(channel_id: str, request: Request, hours: int = 24) -> list[dict]:
+    st = state(request)
+    if st.registry.get(channel_id) is None:
+        raise HTTPException(404, "unknown channel")
+    return [_prog(p) for p in st.epg.programs(channel_id, hours=min(hours, 24 * 7))]

@@ -1,0 +1,155 @@
+from urllib.parse import parse_qs, urlparse
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from magyartv.main import create_app
+
+from .conftest import fixture_text
+
+PLAYER = "https://player.mediaklikk.hu/playernew/player.php?video=mtv1live"
+UPSTREAM = "https://c202-node62-cdn.connectmedia.hu/1100/a6f95540a87425cf2049d1c8bed6cf76/5a8b8932/"
+
+
+def test_healthz(client):
+    r = client.get("/healthz")
+    assert r.status_code == 200 and r.json()["status"] == "ok"
+
+
+def test_channels_lists_enabled_only(client):
+    ids = [c["id"] for c in client.get("/api/channels").json()]
+    assert "m1" in ids and "m4" not in ids  # m4 disabled (geo-blocked)
+
+
+def test_playlist(client):
+    r = client.get("/playlist.m3u")
+    assert r.status_code == 200
+    assert r.text.startswith("#EXTM3U")
+    assert "http://testserver/stream/m1/index.m3u8" in r.text
+    assert 'url-tvg="http://testserver/epg.xml"' in r.text
+
+
+def test_epg_xml_empty(client):
+    r = client.get("/epg.xml")
+    assert r.status_code == 200 and b'<channel id="m1">' in r.content
+
+
+def test_static_ui(client):
+    assert "MagyarTV" in client.get("/").text
+    assert client.get("/static/vendor/hls.min.js").status_code == 200
+    assert client.get("/sw.js").status_code == 200
+
+
+def test_stream_proxy_end_to_end(client, respx_mock):
+    respx_mock.get(PLAYER).mock(
+        return_value=httpx.Response(200, text=fixture_text("mediaklikk_player_jw.html"))
+    )
+    respx_mock.get(UPSTREAM + "index.m3u8?v=5i").mock(
+        return_value=httpx.Response(200, text=fixture_text("master.m3u8"))
+    )
+    respx_mock.get(UPSTREAM + "02.m3u8").mock(
+        return_value=httpx.Response(200, text=fixture_text("media.m3u8"))
+    )
+    seg = respx_mock.get(UPSTREAM + "seg100.ts").mock(
+        return_value=httpx.Response(
+            200, content=b"TS" * 100, headers={"content-type": "video/mp2t"}
+        )
+    )
+
+    master = client.get("/stream/m1/index.m3u8")
+    assert master.status_code == 200
+    assert master.headers["content-type"].startswith("application/vnd.apple.mpegurl")
+    variant_urls = [line for line in master.text.splitlines() if line.startswith("/stream/")]
+    assert len(variant_urls) == 2
+
+    media = client.get(variant_urls[1])
+    assert media.status_code == 200
+    seg_url = next(
+        line
+        for line in media.text.splitlines()
+        if "seg100" not in line and line.startswith("/stream/m1/segment")
+    )
+    body = client.get(seg_url)
+    assert body.status_code == 200 and body.content == b"TS" * 100
+    assert seg.calls.last.request.headers["referer"] == "https://player.mediaklikk.hu/"
+
+
+def test_stream_rejects_bad_signature(client):
+    r = client.get("/stream/m1/segment", params={"u": "aHR0cDovL2V2aWwvYQ", "s": "nope"})
+    assert r.status_code == 403
+
+
+def test_unknown_channel(client):
+    assert client.get("/stream/nope/index.m3u8").status_code == 404
+
+
+def test_schedule_crud(client):
+    r = client.post(
+        "/api/schedules",
+        json={
+            "channel_id": "m1",
+            "title": "Híradó",
+            "start_time": "19:30",
+            "duration_minutes": 30,
+            "weekdays": ["mon", "fri"],
+        },
+    )
+    assert r.status_code == 201, r.text
+    s = r.json()
+    assert s["weekdays"] == ["mon", "fri"] and s["next_start"]
+    assert len(client.get("/api/schedules").json()) == 1
+    assert client.delete(f"/api/schedules/{s['id']}").status_code == 204
+    assert client.get("/api/schedules").json() == []
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"channel_id": "nope", "start_time": "19:30", "duration_minutes": 30},
+        {"channel_id": "m1", "start_time": "garbage", "duration_minutes": 30},
+        {"channel_id": "m1", "start_time": "19:30", "duration_minutes": 0},
+        {"channel_id": "m1", "start_time": "19:30", "duration_minutes": 5, "weekdays": ["xyz"]},
+    ],
+)
+def test_schedule_validation(client, payload):
+    assert client.post("/api/schedules", json=payload).status_code in (404, 422)
+
+
+def test_recorder_available(client):
+    assert client.get("/api/recorder").json() == {"available": True, "detail": None}
+    assert client.get("/healthz").json()["ffmpeg"] is True
+
+
+def test_recording_blocked_without_ffmpeg(settings, tmp_path):
+    settings.ffmpeg_path = str(tmp_path / "no-such-ffmpeg")
+    with TestClient(create_app(settings, background=False)) as c:
+        r = c.get("/api/recorder").json()
+        assert r["available"] is False and "MAGYARTV_FFMPEG_PATH" in r["detail"]
+        assert c.get("/healthz").json()["ffmpeg"] is False
+        now = {"channel_id": "m1", "duration_minutes": 5}
+        assert c.post("/api/recordings", json=now).status_code == 503
+        sched = {"channel_id": "m1", "start_time": "19:30", "duration_minutes": 5}
+        assert c.post("/api/schedules", json=sched).status_code == 503
+        # Listing existing schedules and recordings still works.
+        assert c.get("/api/schedules").status_code == 200
+        assert c.get("/api/recordings").status_code == 200
+
+
+def test_auth_token(settings):
+    settings.access_token = "s3cret"
+    app = create_app(settings, background=False)
+    with TestClient(app) as c:
+        assert c.get("/healthz").status_code == 200
+        assert c.get("/api/channels").status_code == 401
+        assert c.get("/api/channels", headers={"Authorization": "Bearer s3cret"}).status_code == 200
+        pl = c.get("/playlist.m3u?token=s3cret")
+        assert pl.status_code == 200
+        stream_line = next(line for line in pl.text.splitlines() if "/stream/m1/" in line)
+        assert parse_qs(urlparse(stream_line).query)["token"] == ["s3cret"]
+        r = c.get(
+            "/login", params={"token": "s3cret", "next": "//evil.com"}, follow_redirects=False
+        )
+        assert r.status_code == 303 and r.headers["location"] == "/"
+        assert c.get("/api/channels").status_code == 200  # cookie now set
+        assert c.get("/login", params={"token": "wrong"}).status_code == 401

@@ -1,0 +1,9 @@
+#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-TARGETDURATION:6
+#EXT-X-MEDIA-SEQUENCE:100
+#EXT-X-KEY:METHOD=AES-128,URI="https://keys.example.com/k?id=1"
+#EXTINF:6.0,
+seg100.ts
+#EXTINF:6.0,
+https://cdn2.example.com/abs/seg101.ts

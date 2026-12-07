@@ -1,0 +1,76 @@
+# Channel registry. Each entry picks a source (see src/magyartv/sources/) and
+# gives that source its options. Order here is the order in the playlist and UI.
+#
+#   id        stable slug, used in URLs and as the XMLTV channel id
+#   name      display name
+#   number    channel number shown in IPTV players
+#   source    mediaklikk | direct | html_video
+#   logo      file under web/static/icons/channels/ (optional)
+#   guide     native guide scraper: {source: mediaklikk, id: <mediaklikk guide id>}
+#   epg_id    channel id in an external XMLTV feed (optional, see docs/epg.md); only
+#             needed for channels without a native guide
+#   enabled   false hides the channel without deleting it
+#   geo_note  free text shown in docs/UI when a channel is geo-restricted
+
+channels:
+  - id: m1
+    name: M1
+    number: 1
+    source: mediaklikk
+    video: mtv1live
+    logo: m1.png
+    guide: { source: mediaklikk, id: 1 }
+
+  - id: m2
+    name: M2
+    number: 2
+    source: mediaklikk
+    video: mtv2live
+    logo: m2.png
+    guide: { source: mediaklikk, id: 2 }
+
+  - id: m4
+    name: M4 Sport
+    number: 4
+    source: mediaklikk
+    video: mtv4live
+    logo: m4.png
+    guide: { source: mediaklikk, id: 30 }
+    enabled: false
+    geo_note: Geo-restricted to Hungary since Feb 2018.
+
+  - id: m5
+    name: M5
+    number: 5
+    source: mediaklikk
+    video: mtv5live
+    logo: m5.png
+    guide: { source: mediaklikk, id: 33 }
+
+  - id: duna
+    name: Duna
+    number: 6
+    source: mediaklikk
+    video: dunalive
+    logo: duna.png
+    guide: { source: mediaklikk, id: 3 }
+
+  - id: dunaworld
+    name: Duna World
+    number: 7
+    source: mediaklikk
+    video: dunaworldlive
+    logo: dunaworld.png
+    guide: { source: mediaklikk, id: 4 }
+
+  - id: citytv
+    name: City TV
+    number: 8
+    source: direct
+    url: https://citytv.hu/media/live/stream.m3u8
+
+  - id: hatoscsatorna
+    name: Hatoscsatorna
+    number: 9
+    source: html_video
+    page: http://www.hatoscsatorna.hu/livetv.php
