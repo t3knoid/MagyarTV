@@ -8,7 +8,9 @@ pip install -e ".[dev]"
 magyartv serve --reload
 ```
 
-Python 3.12+. ffmpeg is needed only to record for real; the tests use a fake one.
+Python 3.12+. ffmpeg is needed only to record for real; the tests use a fake one
+(a Python script run with the test interpreter), so they pass on Linux and Windows without
+ffmpeg installed. See [configuration.md](configuration.md#ffmpeg) to install it.
 
 ## Checks
 
@@ -20,12 +22,14 @@ magyartv check        # live check against the real sites (needs network access 
 ```
 
 CI (`.github/workflows/ci.yml`) runs ruff and pytest on Python 3.12 and 3.13 and builds the
-Docker image on every push and pull request.
+Docker image on every push and pull request. ruff is pinned to an exact version in
+`pyproject.toml` so local and CI formatting agree; after bumping it, run `ruff format .` and
+commit the result together with the bump.
 
 ## Test layout
 
 | File | Covers |
-|---|---|
+| --- | --- |
 | `test_sources.py` | page parsing against fixtures, Referer handling, error paths |
 | `test_hls_playlist.py` | variant selection, URL signing, playlist rewriting, M3U output |
 | `test_epg_schedule.py` | XMLTV parse/render, schedule time maths |

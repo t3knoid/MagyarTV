@@ -59,7 +59,7 @@ Recordings still marked `recording` at startup are marked failed (the process di
 One SQLite file (`/data/magyartv.sqlite3`, WAL mode):
 
 | Table | Holds |
-|---|---|
+| --- | --- |
 | `programs` | EPG rows, UTC, pruned 12 h after they end |
 | `schedules` | recording schedules |
 | `recordings` | recording history and file paths |
@@ -69,7 +69,7 @@ Migrations are SQL strings in `db.MIGRATIONS`, tracked with `PRAGMA user_version
 ## What came from the old projects
 
 | Old | New |
-|---|---|
+| --- | --- |
 | `MediaKlikk.cs` channel list + `script[3]` parsing | `channels.yaml` + `sources/mediaklikk.py` |
 | Hourly HTML cache in `%TEMP%` | `Resolver` TTL cache |
 | genmagyartvm3u Django view building an M3U string | `playlist.py` + `/playlist.m3u` |

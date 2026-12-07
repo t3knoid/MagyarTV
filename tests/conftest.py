@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -24,6 +25,8 @@ def settings(tmp_path: Path) -> Settings:
         signing_key="test-key",
         access_token=None,
         epg_urls=[],
+        # Any real executable, so "is ffmpeg installed?" checks pass without ffmpeg.
+        ffmpeg_path=sys.executable,
         _env_file=None,
     )
 

@@ -35,22 +35,54 @@ Check that the channels resolve:
 docker compose exec magyartv magyartv check
 ```
 
-## Quick start (Python)
+## Quick start (native)
 
-Requires Python 3.12+ and ffmpeg (ffmpeg is only needed for recording).
+Run it directly with Python instead of Docker.
+
+### Linux/macOS
+
+Requires Python 3.12+, Git, and ffmpeg (ffmpeg is only needed for recording). It must be on
+`PATH`, or set `MAGYARTV_FFMPEG_PATH`; without it, recording is disabled but everything else works.
+See [docs/configuration.md](docs/configuration.md#ffmpeg) for install commands.
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
+git clone https://github.com/t3knoid/MagyarTV.git
+cd MagyarTV
+python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
-magyartv check            # resolve every channel once
-magyartv guide            # fetch the program guide once
-magyartv serve --reload   # http://localhost:8000
+cp .env.example .env        # optional: set MAGYARTV_ACCESS_TOKEN
+magyartv check              # resolve every channel once
+magyartv guide              # fetch the program guide once
+magyartv serve              # http://localhost:8000
 ```
+
+### Windows
+
+Requires Python 3.12+ from [python.org](https://www.python.org/downloads/) or
+`winget install Python.Python.3.12`, and Git. In PowerShell:
+
+```powershell
+winget install Gyan.FFmpeg          # optional, only needed for recording; reopen the shell after
+git clone https://github.com/t3knoid/MagyarTV.git
+cd MagyarTV
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+Copy-Item .env.example .env         # optional: set MAGYARTV_ACCESS_TOKEN
+magyartv check                      # resolve every channel once
+magyartv guide                      # fetch the program guide once
+magyartv serve                      # http://localhost:8000
+```
+
+If `Activate.ps1` is blocked, run
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. To reach the server from other
+devices, allow the port through Windows Firewall when prompted. Docker Desktop also works with
+the Docker quick start above.
 
 ## Watching on a TV
 
 | Device | Best option |
-|---|---|
+| --- | --- |
 | Android TV / Google TV / Fire TV | TiviMate or Kodi with `http://<server>:8000/playlist.m3u?token=…` |
 | Plex | Threadfin/xTeVe pointing at the playlist and `/epg.xml` |
 | Jellyfin / Emby | Live TV → M3U tuner + XMLTV guide |
@@ -62,7 +94,7 @@ See [docs/clients.md](docs/clients.md) for step-by-step setup.
 ## Endpoints
 
 | URL | What |
-|---|---|
+| --- | --- |
 | `/` | Web player |
 | `/playlist.m3u` | M3U playlist for IPTV apps |
 | `/epg.xml` | XMLTV guide for the same channels |
@@ -93,7 +125,7 @@ site**; that is the first roadmap item. Run
 ## Channels
 
 | # | Channel | Stream | Guide | Notes |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 1 | M1 | mediaklikk | mediaklikk | |
 | 2 | M2 | mediaklikk | mediaklikk | |
 | 4 | M4 Sport | mediaklikk | mediaklikk | disabled: geo-restricted to Hungary |

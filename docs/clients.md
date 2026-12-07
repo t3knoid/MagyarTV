@@ -56,7 +56,7 @@ is on the roadmap.
 Record results here as devices get tested (roadmap item `tv-device-testing`).
 
 | Device / app | Status | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Chromium desktop, web UI | UI tested; live playback not yet | |
 | iOS Safari | not yet tested | |
 | Android TV + TiviMate | not yet tested | |

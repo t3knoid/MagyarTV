@@ -14,6 +14,23 @@ from .deps import require_auth, state
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_auth)])
 
+NO_FFMPEG = (
+    "Recording needs ffmpeg. Install it and put it on PATH, or set MAGYARTV_FFMPEG_PATH, "
+    "then restart the server."
+)
+
+
+def _require_ffmpeg(request: Request) -> None:
+    if not state(request).recorder.ffmpeg_available():
+        raise HTTPException(503, NO_FFMPEG)
+
+
+@router.get("/recorder")
+async def recorder_status(request: Request) -> dict:
+    """Whether recording can work, so the UI can disable it."""
+    available = state(request).recorder.ffmpeg_available()
+    return {"available": available, "detail": None if available else NO_FFMPEG}
+
 
 class ScheduleIn(BaseModel):
     channel_id: str
@@ -61,6 +78,7 @@ async def list_schedules(request: Request) -> list[dict]:
 
 @router.post("/schedules", status_code=201)
 async def create_schedule(body: ScheduleIn, request: Request) -> dict:
+    _require_ffmpeg(request)
     st = state(request)
     if st.registry.get(body.channel_id) is None:
         raise HTTPException(404, "unknown channel")
@@ -115,6 +133,7 @@ async def list_recordings(request: Request) -> list[dict]:
 
 @router.post("/recordings", status_code=201)
 async def record_now(body: RecordNow, request: Request) -> dict:
+    _require_ffmpeg(request)
     st = state(request)
     if st.registry.get(body.channel_id) is None:
         raise HTTPException(404, "unknown channel")

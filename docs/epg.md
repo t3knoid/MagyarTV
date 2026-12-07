@@ -18,7 +18,7 @@ MTVA's own site. This is configured per channel in `channels.yaml`:
 ```
 
 | Channel | mediaklikk guide id |
-|---|---|
+| --- | --- |
 | M1 | 1 |
 | M2 | 2 |
 | Duna | 3 |

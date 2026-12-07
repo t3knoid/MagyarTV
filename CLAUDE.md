@@ -15,7 +15,8 @@ guide scraper in `TVGuide.cs`). Don't modify or build it.
 
 - **Never commit or push.** Leave changes uncommitted for the owner to review and commit.
 - Run `ruff check . && ruff format --check . && pytest -q` before saying you're done.
-- Keep dependencies minimal (fastapi, uvicorn, httpx, pydantic-settings, pyyaml). Ask before
+- Keep dependencies minimal (fastapi, uvicorn, httpx, pydantic-settings, pyyaml;
+  tzdata on Windows only). Ask before
   adding one. The frontend is plain ES modules plus vendored `hls.min.js`; no npm build.
 - Tests must not touch the network. Mock upstream with `respx` and save real pages as
   fixtures under `tests/fixtures/`.
@@ -54,7 +55,6 @@ src/magyartv/
   main.py                     create_app(settings, background=True): lifespan wiring
   web/static/                 index.html, app.js, styles.css, sw.js, manifest, icons, vendor/hls.min.js
 tests/                        pytest; fixtures/ holds sample upstream pages and playlists
-scripts/                      issues.yaml + create_github_issues.py
 docs/                         user and developer docs
 ```
 

@@ -1,7 +1,12 @@
-"""Recorder tests use a fake ffmpeg script, so no network or real ffmpeg is needed."""
+"""Recorder tests use a fake ffmpeg script, so no network or real ffmpeg is needed.
+
+The fake is a Python script run by the test interpreter, so it behaves the same on Linux
+and Windows (a shell script or .cmd wrapper would not: Windows can't exec one, and
+terminating a wrapper leaves its child running).
+"""
 
 import asyncio
-import stat
+import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -14,12 +19,15 @@ from magyartv.models import Channel, ResolvedStream
 from magyartv.recordings import Recorder
 from magyartv.resolver import Resolver
 
-FAKE_FFMPEG = """#!/bin/sh
-# last argument is the output path
-for last; do :; done
-printf 'fake-ts-data' > "$last"
-[ -n "$FAIL" ] && { echo "boom" >&2; exit 1; }
-sleep "${SLEEP:-0}"
+# Env knobs: FAIL=1 exits 1 with "boom" on stderr; SLEEP=n keeps running (for cancel).
+FAKE_FFMPEG = """\
+import os, sys, time
+with open(sys.argv[-1], "wb") as f:  # last argument is the output path
+    f.write(b"fake-ts-data")
+if os.environ.get("FAIL"):
+    print("boom", file=sys.stderr)
+    sys.exit(1)
+time.sleep(float(os.environ.get("SLEEP", "0")))
 """
 
 
@@ -31,10 +39,13 @@ class FakeResolver(Resolver):
 
 @pytest.fixture
 def recorder(tmp_path, settings, monkeypatch):
-    ff = tmp_path / "ffmpeg"
+    ff = tmp_path / "fake_ffmpeg.py"
     ff.write_text(FAKE_FFMPEG)
-    ff.chmod(ff.stat().st_mode | stat.S_IEXEC)
     settings.ffmpeg_path = str(ff)
+    real_cmd = Recorder._ffmpeg_cmd
+    monkeypatch.setattr(
+        Recorder, "_ffmpeg_cmd", lambda self, *a: [sys.executable, *real_cmd(self, *a)]
+    )
     db = Database(tmp_path / "db.sqlite3")
     reg = ChannelRegistry([Channel(id="m1", name="M1", number=1, source="direct")])
     client = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(404)))

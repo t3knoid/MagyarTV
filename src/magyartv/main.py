@@ -89,6 +89,7 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
             "epg_error": st.epg.last_error,
             "guide": st.epg.channel_status,
             "resolve_errors": st.resolver.last_error,
+            "ffmpeg": st.recorder.ffmpeg_available(),
         }
 
     @app.get("/login", include_in_schema=False)

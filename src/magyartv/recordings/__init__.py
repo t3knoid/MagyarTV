@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import logging
 import re
+import shutil
 from datetime import datetime
 from pathlib import Path
 
@@ -34,6 +35,14 @@ class Recorder:
         self._procs: dict[int, asyncio.subprocess.Process] = {}
         self._tasks: set[asyncio.Task] = set()
         self._stop = asyncio.Event()
+
+    def ffmpeg_available(self) -> bool:
+        """True if ffmpeg_path names an executable on PATH or is a full path to one.
+
+        Checked on every call (cheap): ffmpeg placed at the configured path is seen without a
+        restart, but changes to PATH or MAGYARTV_FFMPEG_PATH need one.
+        """
+        return shutil.which(self.settings.ffmpeg_path) is not None
 
     # --- lifecycle -------------------------------------------------------------------------
 

@@ -116,6 +116,26 @@ def test_schedule_validation(client, payload):
     assert client.post("/api/schedules", json=payload).status_code in (404, 422)
 
 
+def test_recorder_available(client):
+    assert client.get("/api/recorder").json() == {"available": True, "detail": None}
+    assert client.get("/healthz").json()["ffmpeg"] is True
+
+
+def test_recording_blocked_without_ffmpeg(settings, tmp_path):
+    settings.ffmpeg_path = str(tmp_path / "no-such-ffmpeg")
+    with TestClient(create_app(settings, background=False)) as c:
+        r = c.get("/api/recorder").json()
+        assert r["available"] is False and "MAGYARTV_FFMPEG_PATH" in r["detail"]
+        assert c.get("/healthz").json()["ffmpeg"] is False
+        now = {"channel_id": "m1", "duration_minutes": 5}
+        assert c.post("/api/recordings", json=now).status_code == 503
+        sched = {"channel_id": "m1", "start_time": "19:30", "duration_minutes": 5}
+        assert c.post("/api/schedules", json=sched).status_code == 503
+        # Listing existing schedules and recordings still works.
+        assert c.get("/api/schedules").status_code == 200
+        assert c.get("/api/recordings").status_code == 200
+
+
 def test_auth_token(settings):
     settings.access_token = "s3cret"
     app = create_app(settings, background=False)

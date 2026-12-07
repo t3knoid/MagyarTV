@@ -15,6 +15,7 @@ const STRINGS = {
     noSchedules: "Nincs ütemezés.", noRecordings: "Nincs felvétel.", del: "Törlés",
     cancel: "Leállítás", download: "Letöltés", nextRun: "Következő",
     recStarted: "Felvétel elindult", streamError: "Az adás nem érhető el. Újrapróbálom…",
+    noFfmpeg: "A felvételhez ffmpeg kell. Telepítsd, és tedd a PATH-ra, vagy állítsd be a MAGYARTV_FFMPEG_PATH változót, majd indítsd újra a szervert.",
     days7: ["H", "K", "Sze", "Cs", "P", "Szo", "V"],
   },
   en: {
@@ -26,6 +27,7 @@ const STRINGS = {
     noSchedules: "No schedules.", noRecordings: "No recordings.", del: "Delete",
     cancel: "Stop", download: "Download", nextRun: "Next",
     recStarted: "Recording started", streamError: "Stream unavailable. Retrying…",
+    noFfmpeg: "Recording needs ffmpeg. Install it and put it on PATH, or set MAGYARTV_FFMPEG_PATH, then restart the server.",
     days7: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
   },
 };
@@ -82,7 +84,7 @@ let retryTimer = null;
 function showView(name) {
   $$(".view").forEach((v) => (v.hidden = v.id !== `view-${name}`));
   $$(".nav").forEach((b) => b.toggleAttribute("aria-current", b.dataset.view === name));
-  if (name === "recordings") loadRecordings();
+  if (name === "recordings") { checkRecorder(); loadRecordings(); }
   history.replaceState(null, "", name === "channels" ? location.pathname : `#${name}`);
 }
 $$(".nav").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
@@ -300,6 +302,16 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------------------------------------------------------------------------- recordings
+// Without ffmpeg on the server, disable REC and the schedule form and show a short hint.
+async function checkRecorder() {
+  let ok;
+  try { ok = (await api("/api/recorder")).available; } catch { return; }
+  $("#rec-note").hidden = ok;
+  $("#btn-rec").disabled = !ok;
+  $("#btn-rec").title = ok ? "" : t("noFfmpeg");
+  $$("#schedule-form input, #schedule-form select, #schedule-form button").forEach((el) => (el.disabled = !ok));
+}
+
 function fillChannelSelect() {
   const sel = $("#schedule-form select[name=channel_id]");
   const keep = sel.value;
@@ -407,6 +419,7 @@ setInterval(() => { if (!document.hidden && !$("#view-recordings").hidden) loadR
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 await loadChannels();
+checkRecorder();
 if (location.hash === "#recordings") showView("recordings");
 else if (location.hash.startsWith("#play/")) {
   const i = channels.findIndex((c) => c.id === location.hash.slice(6));

@@ -89,9 +89,7 @@ class EPG:
             for p in programs
         ]
         with self.db.transaction() as c:
-            c.execute(
-                "DELETE FROM programs WHERE channel_id = ? AND stop > ?", (channel_id, first)
-            )
+            c.execute("DELETE FROM programs WHERE channel_id = ? AND stop > ?", (channel_id, first))
             c.executemany("INSERT OR REPLACE INTO programs VALUES (?, ?, ?, ?, ?, ?)", rows)
         return len(rows)
 

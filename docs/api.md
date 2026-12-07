@@ -9,7 +9,7 @@ If `MAGYARTV_ACCESS_TOKEN` is set, every endpoint below except `/healthz` needs 
 ## Playback
 
 | Method | Path | Returns |
-|---|---|---|
+| --- | --- | --- |
 | GET | `/playlist.m3u` | M3U playlist of enabled channels, with `url-tvg`, `tvg-id`, `tvg-chno`, `tvg-logo` |
 | GET | `/epg.xml` | XMLTV for enabled channels, next `epg_days` days |
 | GET | `/stream/{id}/index.m3u8` | Rewritten upstream playlist (or 302 to upstream when `proxy_mode=never`) |
@@ -41,6 +41,10 @@ Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream fail
 
 ## Recording
 
+`GET /api/recorder` → `{"available": true, "detail": null}`. `available` is false when ffmpeg
+isn't found (see [configuration.md](configuration.md#ffmpeg)); `detail` then says how to fix
+it. While it's false, `POST /api/schedules` and `POST /api/recordings` return `503`.
+
 `GET /api/schedules` → list of schedules with `next_start`.
 
 `POST /api/schedules`
@@ -70,5 +74,6 @@ plus `size_bytes`, `error`, and `download` (URL or null).
 {"status": "ok", "version": "0.2.0", "channels": 7,
  "epg_last_refresh": "2026-12-07T11:00:02+00:00", "epg_error": null,
  "guide": {"m1": {"source": "mediaklikk", "programs": 212, "error": null}},
- "resolve_errors": {"m1": "no .m3u8 URL found in mediaklikk player page"}}
+ "resolve_errors": {"m1": "no .m3u8 URL found in mediaklikk player page"},
+ "ffmpeg": true}
 ```
