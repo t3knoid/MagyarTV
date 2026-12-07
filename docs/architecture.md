@@ -20,39 +20,25 @@
 
 1. The browser loads `/` and calls `GET /api/channels` (list + now/next from SQLite).
 2. Picking a channel sets the `<video>` source to `/stream/m1/index.m3u8`.
-3. The stream router asks the **Resolver** for `m1`. On a cache miss it runs the channel's
-   **Source** (`MediaklikkSource`), which fetches the player page and extracts the HLS URL
-   and the headers upstream wants (Referer).
-4. The router fetches that upstream playlist and **rewrites** every URI (variant playlists,
-   segments, keys) to `/stream/m1/playlist?u=…&s=…` or `/stream/m1/segment?u=…&s=…`, where
-   `u` is the base64 URL and `s` an HMAC over channel + URL.
-5. hls.js (or Safari's native player) follows those URLs. Each request is signature-checked,
-   then fetched from upstream with the stored headers and streamed back.
+3. The stream router asks the **Resolver** for `m1`. On a cache miss it runs the channel's **Source** (`MediaklikkSource`), which fetches the player page and extracts the HLS URL and the headers upstream wants (Referer).
+4. The router fetches that upstream playlist and **rewrites** every URI (variant playlists, segments, keys) to `/stream/m1/playlist?u=…&s=…` or `/stream/m1/segment?u=…&s=…`, where `u` is the base64 URL and `s` an HMAC over channel + URL.
+5. hls.js (or Safari's native player) follows those URLs. Each request is signature-checked, then fetched from upstream with the stored headers and streamed back.
 
-Because everything is same-origin, the browser never needs CORS from the broadcaster and
-never has to send a Referer it isn't allowed to set.
+Because everything is same-origin, the browser never needs CORS from the broadcaster and never has to send a Referer it isn't allowed to set.
 
 ## Why a proxy
 
-The mediaklikk CDN URLs are signed and time-limited, want a specific Referer, and don't send
-CORS headers. IPTV apps can usually cope (Kodi and VLC can send headers), but browsers can't.
-`MAGYARTV_PROXY_MODE=never` turns the proxy off and redirects to upstream, which suits a
-setup that only uses IPTV apps on a weak server.
+The mediaklikk CDN URLs are signed and time-limited, want a specific Referer, and don't send CORS headers. IPTV apps can usually cope (Kodi and VLC can send headers), but browsers can't. `MAGYARTV_PROXY_MODE=never` turns the proxy off and redirects to upstream, which suits a setup that only uses IPTV apps on a weak server.
 
 ## Caching and expiry
 
 - Resolved URLs are cached for `MAGYARTV_RESOLVE_TTL_SECONDS` (30 min by default).
 - When upstream answers 401/403/404/410, the cache entry is dropped.
-- When the web player gets a fatal network error, it calls
-  `POST /api/channels/{id}/refresh` and reloads the stream.
+- When the web player gets a fatal network error, it calls `POST /api/channels/{id}/refresh` and reloads the stream.
 
 ## Recording
 
-`Recorder.run_scheduler()` wakes every `scheduler_interval_seconds`, finds schedules whose
-slot is active now and hasn't been started (`last_run`), and starts
-`ffmpeg -i <best variant> -t <remaining> -c copy -f mpegts`. A recording that starts late
-records only the remaining time. One-off schedules disable themselves after starting.
-Recordings still marked `recording` at startup are marked failed (the process died).
+`Recorder.run_scheduler()` wakes every `scheduler_interval_seconds`, finds schedules whose slot is active now and hasn't been started (`last_run`), and starts `ffmpeg -i <best variant> -t <remaining> -c copy -f mpegts`. A recording that starts late records only the remaining time. One-off schedules disable themselves after starting. Recordings still marked `recording` at startup are marked failed (the process died).
 
 ## Storage
 

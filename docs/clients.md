@@ -1,7 +1,6 @@
 # Watching: apps and devices
 
-Replace `SERVER` with your server's address (e.g. `192.168.1.20:8000`) and `TOKEN` with
-`MAGYARTV_ACCESS_TOKEN` (leave `?token=…` off if you didn't set one).
+Replace `SERVER` with your server's address (e.g. `192.168.1.20:8000`) and `TOKEN` with `MAGYARTV_ACCESS_TOKEN` (leave `?token=…` off if you didn't set one).
 
 - Playlist: `http://SERVER/playlist.m3u?token=TOKEN`
 - Guide: `http://SERVER/epg.xml?token=TOKEN`
@@ -12,15 +11,11 @@ The playlist already points apps at the guide (`url-tvg`), so many apps pick it 
 
 Open `http://SERVER/`. If a token is set, enter it once.
 
-- **iPhone/iPad:** Safari → Share → *Add to Home Screen*. Plays with the native player, and
-  AirPlay works from the player controls.
+- **iPhone/iPad:** Safari → Share → *Add to Home Screen*. Plays with the native player, and AirPlay works from the player controls.
 - **Android:** Chrome → menu → *Install app*.
-- **TV browser / keyboard:** arrow keys move between channels, Enter plays, Back/Esc returns.
-  While watching, Up/Down (after the overlay hides) or Channel +/− switch channels, and F
-  toggles full screen.
+- **TV browser / keyboard:** arrow keys move between channels, Enter plays, Back/Esc returns. While watching, Up/Down (after the overlay hides) or Channel +/− switch channels, and F toggles full screen.
 
-Installing as an app needs HTTPS when you're not on `localhost`; see
-[deployment.md](deployment.md#access-from-outside-the-house).
+Installing as an app needs HTTPS when you're not on `localhost`; see [deployment.md](deployment.md#access-from-outside-the-house).
 
 ## TiviMate (Android TV, Google TV, Fire TV)
 
@@ -36,24 +31,19 @@ Installing as an app needs HTTPS when you're not on `localhost`; see
 
 ## VLC
 
-*Media → Open Network Stream* → the playlist URL. Or a single channel:
-`http://SERVER/stream/m1/index.m3u8?token=TOKEN`.
+*Media → Open Network Stream* → the playlist URL. Or a single channel: `http://SERVER/stream/m1/index.m3u8?token=TOKEN`.
 
 ## Jellyfin / Emby
 
-Dashboard → Live TV → *Add tuner device* → M3U tuner → playlist URL. Then *Add TV guide
-data provider* → XMLTV → guide URL. Map channels if the ids don't line up automatically.
+Dashboard → Live TV → *Add tuner device* → M3U tuner → playlist URL. Then *Add TV guide data provider* → XMLTV → guide URL. Map channels if the ids don't line up automatically.
 
 ## Plex
 
-Plex Live TV only accepts HDHomeRun-style tuners. Run
-[Threadfin](https://github.com/Threadfin/Threadfin) (or xTeVe) next to MagyarTV, give it the
-playlist and guide URLs, and add Threadfin as a tuner in Plex. Built-in HDHomeRun emulation
-is on the roadmap.
+Plex Live TV only accepts HDHomeRun-style tuners. Run [Threadfin](https://github.com/Threadfin/Threadfin) (or xTeVe) next to MagyarTV, give it the playlist and guide URLs, and add Threadfin as a tuner in Plex. Built-in HDHomeRun emulation is on the roadmap.
 
 ## Tested devices
 
-Record results here as devices get tested (roadmap item `tv-device-testing`).
+Record results here as devices get tested (tracked in [GitHub issues](https://github.com/t3knoid/MagyarTV/issues)).
 
 | Device / app | Status | Notes |
 | --- | --- | --- |

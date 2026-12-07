@@ -1,7 +1,6 @@
 # Configuration
 
-Settings come from environment variables prefixed `MAGYARTV_`, or a `.env` file in the
-working directory. Copy [`.env.example`](../.env.example) to start.
+Settings come from environment variables prefixed `MAGYARTV_`, or a `.env` file in the working directory. Copy [`.env.example`](../.env.example) to start.
 
 ## Environment variables
 
@@ -31,12 +30,10 @@ python -c "import secrets; print(secrets.token_urlsafe(24))"
 
 ## ffmpeg
 
-Recording runs ffmpeg (stream copy, no re-encode). Watching, the playlist and the guide
-work without it.
+Recording runs ffmpeg (stream copy, no re-encode). Watching, the playlist and the guide work without it.
 
 - **Docker:** already installed in the image. Nothing to do.
-- **Running from Python:** install it yourself, then either put it on `PATH` or set
-  `MAGYARTV_FFMPEG_PATH` to the full path.
+- **Running from Python:** install it yourself, then either put it on `PATH` or set `MAGYARTV_FFMPEG_PATH` to the full path.
 
   | OS | Install |
   | --- | --- |
@@ -44,20 +41,16 @@ work without it.
   | macOS | `brew install ffmpeg` |
   | Windows | `winget install Gyan.FFmpeg` |
 
-  On Windows, a full path looks like
-  `MAGYARTV_FFMPEG_PATH=C:\ffmpeg\bin\ffmpeg.exe`.
+  On Windows, a full path looks like `MAGYARTV_FFMPEG_PATH=C:\ffmpeg\bin\ffmpeg.exe`.
 
 If ffmpeg can't be found, the server still runs and everything except recording works:
 
-- The web UI disables the **● REC** button and the new-recording form, and shows a short
-  note saying to install ffmpeg.
+- The web UI disables the **● REC** button and the new-recording form, and shows a short note saying to install ffmpeg.
 - `POST /api/recordings` and `POST /api/schedules` return `503` with the same hint.
 - `GET /api/recorder` returns `"available": false`, and `/healthz` shows `"ffmpeg": false`.
-- Schedules created earlier still run, but each recording ends as `failed` with a "file not
-  found" error.
+- Schedules created earlier still run, but each recording ends as `failed` with a "file not found" error.
 
-After installing ffmpeg or changing `MAGYARTV_FFMPEG_PATH`, restart the server. Run
-`ffmpeg -version` from the same shell or container to confirm it's reachable.
+After installing ffmpeg or changing `MAGYARTV_FFMPEG_PATH`, restart the server. Run `ffmpeg -version` from the same shell or container to confirm it's reachable.
 
 ## channels.yaml
 
@@ -83,6 +76,4 @@ Options per source:
 | `direct` | `url`: fixed HLS URL; `headers`: optional mapping of headers to send |
 | `html_video` | `page`: web page with a `<video>`/`<source src=…>` tag |
 
-To override the file in Docker without rebuilding, mount it:
-`./channels.yaml:/app/channels.yaml:ro` (commented out in `docker-compose.yml`).
-Restart after changing it.
+To override the file in Docker without rebuilding, mount it: `./channels.yaml:/app/channels.yaml:ro` (commented out in `docker-compose.yml`). Restart after changing it.

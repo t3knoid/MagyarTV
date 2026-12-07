@@ -2,9 +2,7 @@
 
 Interactive docs: `/docs` (Swagger UI) and `/openapi.json`.
 
-If `MAGYARTV_ACCESS_TOKEN` is set, every endpoint below except `/healthz` needs the token:
-`Authorization: Bearer <token>`, `?token=<token>`, or the cookie set by
-`GET /login?token=<token>&next=/`.
+If `MAGYARTV_ACCESS_TOKEN` is set, every endpoint below except `/healthz` needs the token: `Authorization: Bearer <token>`, `?token=<token>`, or the cookie set by `GET /login?token=<token>&next=/`.
 
 ## Playback
 
@@ -34,16 +32,13 @@ Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream fail
 }]
 ```
 
-`POST /api/channels/{id}/refresh`: re-resolve now, ignoring the cache.
-→ `{"id": "m1", "upstream": "https://…/index.m3u8"}` or `502` with the reason.
+`POST /api/channels/{id}/refresh`: re-resolve now, ignoring the cache. → `{"id": "m1", "upstream": "https://…/index.m3u8"}` or `502` with the reason.
 
 `GET /api/epg/{id}?hours=24`: programs for one channel (max 168 hours).
 
 ## Recording
 
-`GET /api/recorder` → `{"available": true, "detail": null}`. `available` is false when ffmpeg
-isn't found (see [configuration.md](configuration.md#ffmpeg)); `detail` then says how to fix
-it. While it's false, `POST /api/schedules` and `POST /api/recordings` return `503`.
+`GET /api/recorder` → `{"available": true, "detail": null}`. `available` is false when ffmpeg isn't found (see [configuration.md](configuration.md#ffmpeg)); `detail` then says how to fix it. While it's false, `POST /api/schedules` and `POST /api/recordings` return `503`.
 
 `GET /api/schedules` → list of schedules with `next_start`.
 
@@ -58,13 +53,11 @@ it. While it's false, `POST /api/schedules` and `POST /api/recordings` return `5
 
 `DELETE /api/schedules/{id}`
 
-`GET /api/recordings` → latest 200 recordings: `status` is `recording | done | failed | cancelled`,
-plus `size_bytes`, `error`, and `download` (URL or null).
+`GET /api/recordings` → latest 200 recordings: `status` is `recording | done | failed | cancelled`, plus `size_bytes`, `error`, and `download` (URL or null).
 
 `POST /api/recordings` `{"channel_id": "m1", "duration_minutes": 60, "title": ""}`: start now.
 
-`POST /api/recordings/{id}/cancel`, `GET /api/recordings/{id}/file`, `DELETE /api/recordings/{id}`
-(also deletes the file).
+`POST /api/recordings/{id}/cancel`, `GET /api/recordings/{id}/file`, `DELETE /api/recordings/{id}` (also deletes the file).
 
 ## Health
 

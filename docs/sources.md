@@ -1,7 +1,6 @@
 # Sources
 
-A *source* turns a channel from `channels.yaml` into a playable HLS URL plus any headers
-upstream needs. Each site has its own module in `src/magyartv/sources/`.
+A *source* turns a channel from `channels.yaml` into a playable HLS URL plus any headers upstream needs. Each site has its own module in `src/magyartv/sources/`.
 
 | Source | Channels | How it works |
 | --- | --- | --- |
@@ -11,12 +10,9 @@ upstream needs. Each site has its own module in `src/magyartv/sources/`.
 
 ## When a channel breaks
 
-Symptoms: the tile shows "⚠ …", `/healthz` lists a resolve error, or `magyartv check` prints
-`ERR`/`BAD`.
+Symptoms: the tile shows "⚠ …", `/healthz` lists a resolve error, or `magyartv check` prints `ERR`/`BAD`.
 
-1. Run `magyartv check <id>` from the server. `ERR` means the page couldn't be parsed or
-   fetched. `BAD` means a URL was found but the playlist didn't load (expired, geo-blocked,
-   or wrong Referer).
+1. Run `magyartv check <id>` from the server. `ERR` means the page couldn't be parsed or fetched. `BAD` means a URL was found but the playlist didn't load (expired, geo-blocked, or wrong Referer).
 2. Save the current page as a fixture:
 
    ```bash
@@ -25,8 +21,7 @@ Symptoms: the tile shows "⚠ …", `/healthz` lists a resolve error, or `magyar
      > tests/fixtures/mediaklikk_player_$(date +%Y%m).html
    ```
 
-3. Add a test in `tests/test_sources.py` that expects the right URL from that fixture, and
-   watch it fail.
+3. Add a test in `tests/test_sources.py` that expects the right URL from that fixture, and watch it fail.
 4. Fix the extractor in the source module until all fixture tests pass, old ones included.
 5. `magyartv check` again, then restart the server.
 
@@ -51,8 +46,6 @@ Symptoms: the tile shows "⚠ …", `/healthz` lists a resolve error, or `magyar
 
 2. Register it in `sources/__init__.py` (`SOURCES`).
 3. Add fixtures and tests (no network in tests).
-4. Add the channel to `channels.yaml` and document the options in
-   [configuration.md](configuration.md#channelsyaml).
+4. Add the channel to `channels.yaml` and document the options in [configuration.md](configuration.md#channelsyaml).
 
-Keep parsing in pure functions (like `extract_stream_url(html)`) so tests can call them
-directly.
+Keep parsing in pure functions (like `extract_stream_url(html)`) so tests can call them directly.
