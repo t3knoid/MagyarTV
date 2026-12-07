@@ -20,6 +20,8 @@ Tests use the newest file per channel, so delete the old month's files after che
 
 `mediaklikk_guide_duna_20221028.html` is a real guide response.
 
+`citytv_home_202612.html` is the real citytv.hu home page, saved unchanged (it contains no visitor data: the email addresses are the station's public contacts and the nonces are WordPress's anonymous form tokens). `discover` tests use it to find the stream URL hidden HTML- and JSON-escaped in a player's `data-item` attribute.
+
 ## Reconstructed samples
 
 `mediaklikk_player_jw.html` and `mediaklikk_player_2018.html` are **reconstructed samples**, not live captures: the shape follows what the mediaklikk pages used to look like (a JW Player `"file"` entry and the older `index.m3u8` script line). They keep the extractor's fallbacks covered. `html_video_sample.html` is a minimal made-up page for the generic `html_video` source. When a source page changes, save the real page here, add a test case, then update the extractor.

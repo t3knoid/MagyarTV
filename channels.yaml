@@ -66,3 +66,10 @@ channels:
     number: 8
     source: direct
     url: https://citytv.hu/playlist.m3u8  # the player on https://citytv.hu/ uses this (Dec 2026)
+
+  - id: max4hd
+    name: MAX4 HD
+    number: 9
+    source: direct
+    url: http://141.94.193.53:80/MAX4_HD/index.m3u8
+  

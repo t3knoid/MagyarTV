@@ -76,4 +76,6 @@ Options per source:
 | `direct` | `url`: fixed HLS URL; `headers`: optional mapping of headers to send |
 | `html_video` | `page`: web page with a `<video>`/`<source src=…>` tag |
 
-To override the file in Docker without rebuilding, mount it: `./channels.yaml:/app/channels.yaml:ro` (commented out in `docker-compose.yml`). Restart after changing it.
+`magyartv discover <page or stream URL> --add` tests a stream and appends its entry for you; see [sources.md](sources.md#adding-a-channel-with-magyartv-discover).
+
+To override the file in Docker without rebuilding, mount it: `./channels.yaml:/app/channels.yaml` (commented out in `docker-compose.yml`). Add `:ro` if you don't use `discover --add` inside the container. Restart after changing it.

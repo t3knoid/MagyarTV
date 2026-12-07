@@ -25,6 +25,7 @@ ruff check . && ruff format .   # lint + format
 magyartv serve --reload         # dev server on :8000
 magyartv check [ids...]         # resolve channels against the live sites (needs network)
 magyartv guide                  # one guide refresh into the real DB, prints now per channel
+magyartv discover <url> [--add] # test the stream on a page/playlist URL; print or append its entry
 docker compose up -d --build
 ```
 
@@ -40,6 +41,7 @@ src/magyartv/
   resolver.py                 channel → ResolvedStream, TTL cache, per-channel lock
   hls.py                      variant parsing, HMAC signing, playlist URI rewriting
   playlist.py                 M3U rendering
+  discover.py                 `magyartv discover`: find .m3u8 URLs, test them end to end, write channels.yaml entries
   epg/                        EPG store/refresh (__init__), native scrapers (mediaklikk.py), XMLTV parse/render (xmltv.py)
   recordings/                 Recorder (ffmpeg subprocesses, scheduler loop); schedule.py = pure time maths
   db.py                       SQLite wrapper; MIGRATIONS list is append-only

@@ -16,7 +16,15 @@ class ChannelConfigError(ValueError):
 
 
 def load_channels(path: Path) -> list[Channel]:
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return parse_channels(path.read_text(encoding="utf-8"))
+
+
+def parse_channels(text: str) -> list[Channel]:
+    """Parse and validate the contents of a channels.yaml file."""
+    try:
+        data = yaml.safe_load(text) or {}
+    except yaml.YAMLError as e:
+        raise ChannelConfigError(f"invalid YAML: {e}") from e
     entries = data.get("channels", [])
     channels: list[Channel] = []
     seen: set[str] = set()

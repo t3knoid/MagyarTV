@@ -11,5 +11,6 @@ services:
       TZ: ${TZ:-America/New_York}   # schedules use this zone
     volumes:
       - ./data:/data
-      # Override the channel list without rebuilding:
-      # - ./channels.yaml:/app/channels.yaml:ro
+      # Override the channel list without rebuilding. Leave off :ro so
+      # `magyartv discover --add` can update it; add :ro if you never use that.
+      # - ./channels.yaml:/app/channels.yaml
