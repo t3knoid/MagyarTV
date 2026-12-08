@@ -21,7 +21,7 @@
 1. The browser loads `/` and calls `GET /api/channels` (list + now/next from SQLite).
 2. Picking a channel sets the `<video>` source to `/stream/m1/index.m3u8`.
 3. The stream router asks the **Resolver** for `m1`. On a cache miss it runs the channel's **Source** (`MediaklikkSource`), which fetches the player page and extracts the HLS URL and the headers upstream wants (Referer).
-4. The router fetches that upstream playlist and **rewrites** every URI (variant playlists, segments, keys) to `/stream/m1/playlist?u=…&s=…` or `/stream/m1/segment?u=…&s=…`, where `u` is the base64 URL and `s` an HMAC over channel + URL.
+4. The router fetches that upstream playlist and **rewrites** every URI (variant playlists, segments, keys) to `/stream/m1/playlist?u=…&s=…` or `/stream/m1/segment.ts?u=…&s=…`, where `u` is the base64 URL and `s` an HMAC over channel + URL. Segment URLs keep the upstream file's extension (`.ts`, `.aac`, `.m4s`; none if upstream has none) because ffmpeg 7.1 and later, and so Jellyfin, refuse HLS segments without one; the route ignores it, the signed URL decides what is fetched.
 5. hls.js (or Safari's native player) follows those URLs. Each request is signature-checked, then fetched from upstream with the stored headers and streamed back.
 
 Because everything is same-origin, the browser never needs CORS from the broadcaster and never has to send a Referer it isn't allowed to set.
@@ -56,7 +56,17 @@ Statuses also update between rounds: `/stream/{id}/index.m3u8` records whatever 
 
 ## Recording
 
-`Recorder.run_scheduler()` wakes every `scheduler_interval_seconds`, finds schedules whose slot is active now and hasn't been started (`last_run`), and starts `ffmpeg -i <best variant> -t <remaining> -c copy -f mpegts`. A recording that starts late records only the remaining time. One-off schedules disable themselves after starting. Recordings still marked `recording` at startup are marked failed (the process died).
+`Recorder.run_scheduler()` wakes every `scheduler_interval_seconds`, finds schedules whose slot is active now and hasn't been started (`last_run`), and starts `ffmpeg -i <best variant> [-i <its audio>] -t <remaining> -c copy -f mpegts`. `Resolver.ffmpeg_inputs` picks the variant; when its `#EXT-X-STREAM-INF` names an `AUDIO` group (all MTVA channels, whose variants are silent), the group's rendition is a second input, read with `-copyts` so sound and picture stay in step. The HDHomeRun tuner reads the same way.
+
+`?quality=` on `/stream/{id}/index.m3u8` (and on `/playlist.m3u`, which passes it on) does the same selection for clients: `hls.single_variant` cuts the master playlist down to one variant and its audio before it's rewritten. ffmpeg-based clients (Jellyfin, Emby) open every variant they're offered while probing; one is all a home connection can feed. A recording that starts late records only the remaining time. One-off schedules disable themselves after starting. Recordings still marked `recording` at startup are marked failed (the process died).
+
+## HDHomeRun tuner
+
+Plex only takes HDHomeRun-style tuners, which send one continuous MPEG-TS stream per channel rather than HLS. `api/hdhr.py` answers the HDHomeRun HTTP API (`discover.json`, `lineup.json`, `lineup_status.json`, `device.xml`), and each lineup entry points at `/tuner/{id}`. `tuner.Tuner` resolves the channel's best variant (`Resolver.best_url`, the same as recordings), starts `ffmpeg -i <variant> -c copy -f mpegts pipe:1`, waits for the first bytes (so a dead stream is a `502`, not an empty `200`), and streams stdout until the client disconnects, then stops ffmpeg. A failing cached URL is re-resolved once. `hdhr_tuners` caps concurrent ffmpegs.
+
+ffmpeg reads upstream directly, like the recorder, rather than through the proxy, so tuner viewers don't share the read-ahead cache with web viewers.
+
+Clients that can only be given an address (Plex) can't send a token, so with `MAGYARTV_ACCESS_TOKEN` set the routes are also mounted under `/hdhr/{token}`, and every URL handed out stays under that prefix. The UDP discovery broadcast isn't implemented; the address is entered by hand. The XMLTV guide gives each channel its number as a second `display-name`, which Plex uses to match guide channels to the lineup.
 
 ## Storage
 
@@ -77,6 +87,7 @@ Migrations are SQL strings in `db.MIGRATIONS`, tracked with `PRAGMA user_version
 | `MediaKlikk.cs` channel list + `script[3]` parsing | `channels.yaml` + `sources/mediaklikk.py` |
 | Hourly HTML cache in `%TEMP%` | `Resolver` TTL cache |
 | genmagyartvm3u Django view building an M3U string | `playlist.py` + `/playlist.m3u` |
+| Threadfin/xTeVe in front of the playlist for Plex | built-in HDHomeRun tuner (`api/hdhr.py`, `tuner.py`) |
 | Hard-coded `02.m3u8` "high res" variant | `hls.best_variant` by bandwidth |
 | `TVGuide.cs` scraping tv.animare.hu into SQLite | `epg/mediaklikk.py` scraping MTVA's own guide into SQLite, plus optional XMLTV import |
 | Recording schedules in the Windows registry + Quartz | `schedules` table + `Recorder` loop |

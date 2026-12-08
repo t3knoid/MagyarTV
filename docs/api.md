@@ -8,11 +8,12 @@ If `MAGYARTV_ACCESS_TOKEN` is set, every endpoint below except `/healthz` needs 
 
 | Method | Path | Returns |
 | --- | --- | --- |
-| GET | `/playlist.m3u` | M3U playlist of enabled channels, with `url-tvg`, `tvg-id`, `tvg-chno`, `tvg-logo`, `group-title` |
+| GET | `/playlist.m3u` | M3U playlist of enabled channels, with `url-tvg`, `tvg-id`, `tvg-chno`, `tvg-logo`, `group-title`. `?quality=` is passed on to every stream URL |
+| GET | `/stream/{id}/index.m3u8?quality=` | Optional `quality`: `best`, or a picture height (`720`) for the best variant up to it. The playlist then lists only that variant and its audio, no subtitles. For ffmpeg-based clients; `400` for other values |
 | GET | `/epg.xml` | XMLTV for enabled channels, next `epg_days` days |
 | GET | `/stream/{id}/index.m3u8` | Rewritten upstream playlist (or 302 to upstream when `proxy_mode=never`) |
 | GET | `/stream/{id}/playlist?u&s` | Rewritten variant playlist (signed) |
-| GET | `/stream/{id}/segment?u&s` | Proxied segment/key bytes (signed; passes `Range`) |
+| GET | `/stream/{id}/segment?u&s`, `/stream/{id}/segment.{ext}?u&s` | Proxied segment/key bytes (signed; passes `Range`). The extension copies the upstream file's, for ffmpeg-based clients |
 
 Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream failure → `502`.
 
@@ -68,6 +69,21 @@ Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream fail
 
 `POST /api/recordings/{id}/cancel`, `GET /api/recordings/{id}/file`, `DELETE /api/recordings/{id}` (also deletes the file).
 
+## HDHomeRun tuner
+
+For Plex, Emby and Jellyfin; see [clients.md](clients.md#plex-and-embyjellyfin-as-an-hdhomerun-tuner). Off with `MAGYARTV_HDHR_ENABLED=false`. Each route also exists under `/hdhr/{token}/…`, which takes the access token from the path for clients that can only be given an address (it's `404` when no token is set or the token is wrong). URLs in the answers stay under the prefix the client used.
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/discover.json` | Device info: `FriendlyName`, `DeviceID`, `TunerCount`, `BaseURL`, `LineupURL` |
+| GET | `/lineup.json` | `[{"GuideNumber": "1", "GuideName": "M1", "URL": "http://host/tuner/m1", "HD": 1}]` for enabled channels (`HD` only when the channel is HD) |
+| GET | `/lineup_status.json` | `{"ScanInProgress": 0, "ScanPossible": 1, "Source": "Cable", "SourceList": ["Cable"]}` |
+| POST | `/lineup.post` | `200`; there's nothing to scan |
+| GET | `/device.xml` | UPnP device description |
+| GET | `/tuner/{id}` | The channel as continuous MPEG-TS (`video/mp2t`) until the client disconnects |
+
+`/tuner/{id}`: `404` unknown channel, `502` the stream couldn't be resolved or ffmpeg got no data from it (its error in `detail`), `503` ffmpeg isn't installed or all `MAGYARTV_HDHR_TUNERS` are in use.
+
 ## Health
 
 `GET /healthz` (never needs a token)
@@ -78,7 +94,7 @@ Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream fail
  "guide": {"m1": {"source": "mediaklikk", "programs": 212, "error": null}},
  "resolve_errors": {"m1": "no .m3u8 URL found in mediaklikk player page"},
  "streams": {"ok": 44, "down": 28, "unknown": 0, "last_round": "2026-12-07T18:06:32+00:00"},
- "ffmpeg": true,
+ "ffmpeg": true, "tuners_in_use": 0,
  "segment_cache": {"enabled": true, "segments": 9, "mb": 3.7, "max_mb": 256, "watching": ["m1"],
                    "hits": 6, "misses": 10, "joined": 1, "prefetched": 9}}
 ```

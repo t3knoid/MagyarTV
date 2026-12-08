@@ -10,6 +10,7 @@ from ..hls import HD_HEIGHT
 from ..playlist import render_m3u
 from ..sources import SourceError
 from .deps import absolute, logo_url, require_auth, state
+from .stream import parse_quality
 
 router = APIRouter(dependencies=[Depends(require_auth)])
 
@@ -93,11 +94,15 @@ async def refresh_channel(channel_id: str, request: Request) -> dict:
 
 
 @router.get("/playlist.m3u")
-async def playlist(request: Request) -> Response:
+async def playlist(request: Request, quality: str | None = None) -> Response:
+    """``?quality=best`` or ``?quality=720`` makes every stream offer a single quality, for
+    ffmpeg-based clients (Jellyfin, Emby) that would otherwise download all of them."""
     st = state(request)
+    parse_quality(quality)  # 400 on a bad value
+    q = {"quality": quality} if quality else {}
     body = render_m3u(
         st.registry.all(),
-        stream_url=lambda ch: absolute(request, f"/stream/{ch.id}/index.m3u8"),
+        stream_url=lambda ch: absolute(request, f"/stream/{ch.id}/index.m3u8", q),
         logo_url=lambda ch: logo_url(request, ch),
         epg_url=absolute(request, "/epg.xml"),
     )

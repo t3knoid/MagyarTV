@@ -11,15 +11,16 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .api import channels as channels_api
+from .api import hdhr as hdhr_api
 from .api import recordings as recordings_api
 from .api import stream as stream_api
-from .api.deps import COOKIE, AppState, state, token_ok
+from .api.deps import COOKIE, AppState, require_auth, state, token_ok
 from .channels import ChannelConfigError, ChannelRegistry
 from .config import Settings, get_settings
 from .db import Database
@@ -28,6 +29,7 @@ from .health import HealthChecker
 from .recordings import Recorder
 from .resolver import Resolver
 from .segcache import SegmentCache
+from .tuner import Tuner
 
 log = logging.getLogger("magyartv")
 STATIC = Path(__file__).parent / "web" / "static"
@@ -69,6 +71,7 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
             recorder=Recorder(db, resolver, settings),
             segments=SegmentCache(client, settings.segment_cache_mb * 1024 * 1024),
             health=HealthChecker(registry, resolver, client, timeout=settings.health_check_timeout),
+            tuner=Tuner(resolver, settings),
             background=background,
         )
         app.state.mtv = st
@@ -98,6 +101,7 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
             if hup:
                 asyncio.get_running_loop().remove_signal_handler(signal.SIGHUP)
             await st.recorder.shutdown()
+            await st.tuner.shutdown()
             await st.segments.close()
             if st._guide_task:
                 tasks.append(st._guide_task)
@@ -125,6 +129,7 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
             "ffmpeg": st.recorder.ffmpeg_available(),
             "segment_cache": st.segments.stats(),
             "streams": st.health.summary(),
+            "tuners_in_use": len(st.tuner.active),
         }
 
     @app.get("/login", include_in_schema=False)
@@ -139,6 +144,15 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
     app.include_router(channels_api.router)
     app.include_router(stream_api.router)
     app.include_router(recordings_api.router)
+    if settings.hdhr_enabled:
+        # Root for open servers; /hdhr/{token} for tuner clients that can't send a token.
+        app.include_router(hdhr_api.router, dependencies=[Depends(require_auth)])
+        app.include_router(
+            hdhr_api.router,
+            prefix="/hdhr/{token}",
+            dependencies=[Depends(hdhr_api.require_path_token)],
+            include_in_schema=False,
+        )
 
     @app.get("/", include_in_schema=False)
     async def index() -> FileResponse:

@@ -40,6 +40,13 @@ def test_render_roundtrip():
     out = xmltv.render([Channel(id="m1", name="M1", number=1, source="x")], [p])
     back = list(xmltv.parse(out, {"m1": "m1"}))
     assert back == [Program("m1", start, start + timedelta(hours=1), "Híradó & co", "desc")]
+    # XMLTV spells it "programme"; Plex and others ignore anything else.
+    assert b"<programme " in out and b"<program " not in out
+
+
+def test_parse_accepts_nonstandard_program_tag():
+    data = (FIXTURES / "guide.xml").read_bytes().replace(b"programme", b"program")
+    assert len(list(xmltv.parse(data, {"M1.hu": "m1"}))) == 2
 
 
 # ------------------------------------------------------------------ schedules

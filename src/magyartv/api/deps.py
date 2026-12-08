@@ -20,6 +20,7 @@ from ..models import Channel
 from ..recordings import Recorder
 from ..resolver import Resolver
 from ..segcache import SegmentCache
+from ..tuner import Tuner
 
 COOKIE = "magyartv_token"
 log = logging.getLogger("magyartv")
@@ -36,6 +37,7 @@ class AppState:
     recorder: Recorder
     segments: SegmentCache
     health: HealthChecker
+    tuner: Tuner
     background: bool = False  # run follow-up work (guide refresh) in the background
     _guide_task: asyncio.Task | None = field(default=None, repr=False)
     _tasks: set[asyncio.Task] = field(default_factory=set, repr=False)

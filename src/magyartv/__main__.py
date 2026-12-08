@@ -59,6 +59,9 @@ def main() -> None:
         reload=getattr(args, "reload", False),
         proxy_headers=True,
         forwarded_allow_ips="*",
+        # Live streams (tuner, pass-through segments) never finish on their own; without a
+        # limit Ctrl+C / docker stop waits for every viewer to hang up.
+        timeout_graceful_shutdown=5,
     )
 
 

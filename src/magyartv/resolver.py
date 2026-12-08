@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import httpx
 
 from .channels import ChannelRegistry
+from .hls import pick_variant
 from .models import Channel, ResolvedStream
 from .sources import SOURCES, SourceError
 
@@ -61,6 +62,25 @@ class Resolver:
             self._cache[ch.id] = _Entry(stream, time.monotonic() + self.ttl)
             log.info("resolved %s -> %s", ch.id, stream.url)
             return stream
+
+    async def ffmpeg_inputs(
+        self, channel_id: str, *, force: bool = False
+    ) -> tuple[list[str], dict[str, str]]:
+        """What ffmpeg should read for this channel, plus the headers it needs.
+
+        The highest-bandwidth variant, and its separate audio rendition when it has one
+        (MTVA's variants carry no sound), so ffmpeg doesn't probe every variant. Falls back
+        to the playlist as resolved.
+        """
+        stream = await self.resolve(channel_id, force=force)
+        urls = [stream.url]
+        try:
+            r = await self.client.get(stream.url, headers=stream.headers, follow_redirects=True)
+            if r.is_success and (pick := pick_variant(r.text, str(r.url))):
+                urls = [pick.url] + ([pick.audio_url] if pick.audio_url else [])
+        except Exception as e:  # fall back to the master playlist
+            log.debug("variant selection failed for %s: %s", channel_id, e)
+        return urls, stream.headers
 
     def invalidate(self, channel_id: str) -> None:
         self._cache.pop(channel_id, None)

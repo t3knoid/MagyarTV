@@ -3,7 +3,7 @@
 Self-hosted Hungarian live TV for your home network. MagyarTV finds the current stream URLs for M1, M2, M5, Duna, Duna World and a few local channels, and serves them three ways:
 
 - **A web player** for phones, tablets, laptops and TV browsers, installable as an app ("Add to Home Screen"), with a channel grid, now/next guide and TV-remote navigation.
-- **An M3U playlist + XMLTV guide** for IPTV apps on a TV box: TiviMate, Kodi, Jellyfin, VLC, and Plex through Threadfin.
+- **An M3U playlist + XMLTV guide** for IPTV apps on a TV box: TiviMate, Kodi, Jellyfin, VLC, and Plex, which can add MagyarTV directly as an HDHomeRun tuner.
 - **Scheduled recording** to `.ts` files with ffmpeg, one-off or weekly.
 
 It replaces two older projects: the Windows-only WinForms app that used to live in this repo (now in [`legacy/winforms/`](legacy/winforms/)) and [genmagyartvm3u](https://github.com/t3knoid/genmagyartvm3u), the Django M3U generator.
@@ -70,7 +70,7 @@ If `Activate.ps1` is blocked, run `Set-ExecutionPolicy -Scope CurrentUser Remote
 | Device | Best option |
 | --- | --- |
 | Android TV / Google TV / Fire TV | TiviMate or Kodi with `http://<server>:8000/playlist.m3u?token=…` |
-| Plex | Threadfin/xTeVe pointing at the playlist and `/epg.xml` |
+| Plex | Live TV & DVR → add `<server>:8000` (or `<server>:8000/hdhr/<token>`) as an HDHomeRun tuner, guide `/epg.xml` |
 | Jellyfin / Emby | Live TV → M3U tuner + XMLTV guide |
 | Smart-TV browser | Open the web UI; arrow keys, OK and Back work |
 | Chromecast / AirPlay | Cast from the web player on your phone (AirPlay works now, Chromecast is planned) |

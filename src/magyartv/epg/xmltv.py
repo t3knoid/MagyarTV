@@ -41,7 +41,7 @@ def parse(data: bytes, wanted: dict[str, str]) -> Iterator[Program]:
     if data[:2] == b"\x1f\x8b":
         data = gzip.decompress(data)
     for _, elem in ET.iterparse(io.BytesIO(data), events=("end",)):
-        if elem.tag != "program":
+        if elem.tag not in ("programme", "program"):  # "program": lenient, non-standard
             continue
         ours = wanted.get(elem.get("channel", ""))
         if ours and elem.get("start") and elem.get("stop"):
@@ -68,12 +68,14 @@ def render(
     for ch in channels:
         c = ET.SubElement(root, "channel", {"id": ch.id})
         ET.SubElement(c, "display-name", {"lang": "hu"}).text = ch.name
+        # The channel number too: Plex matches guide channels to a tuner lineup by it.
+        ET.SubElement(c, "display-name").text = str(ch.number)
         if logo := logo_url(ch):
             ET.SubElement(c, "icon", {"src": logo})
     for p in programs:
         e = ET.SubElement(
             root,
-            "program",
+            "programme",
             {"channel": p.channel_id, "start": format_time(p.start), "stop": format_time(p.stop)},
         )
         ET.SubElement(e, "title", {"lang": "hu"}).text = p.title

@@ -102,7 +102,20 @@ async def test_tick_starts_once_and_disables_one_off(recorder):
 
 
 def test_ffmpeg_command_shape(recorder, tmp_path):
-    cmd = recorder._ffmpeg_cmd("https://u/x.m3u8", {"Referer": "r"}, 90, tmp_path / "o.ts")
+    cmd = recorder._ffmpeg_cmd(["https://u/x.m3u8"], {"Referer": "r"}, 90, tmp_path / "o.ts")
     assert cmd[cmd.index("-headers") + 1] == "Referer: r\r\n"
     assert cmd[cmd.index("-t") + 1] == "90"
     assert cmd[cmd.index("-c") : cmd.index("-c") + 2] == ["-c", "copy"]
+    assert "-copyts" not in cmd
+
+
+def test_ffmpeg_command_with_separate_audio(recorder, tmp_path):
+    # MTVA: the video variant is silent, the sound is its own playlist.
+    urls = ["https://u/video.m3u8", "https://u/audio.m3u8"]
+    cmd = recorder._ffmpeg_cmd(urls, {"Referer": "r"}, 90, tmp_path / "o.ts")
+    inputs = [cmd[i + 1] for i, a in enumerate(cmd) if a == "-i"]
+    assert inputs == urls
+    assert cmd.count("-headers") == 2  # each input sends the Referer
+    assert "-copyts" in cmd  # keeps sound and picture in sync
+    maps = [cmd[i + 1] for i, a in enumerate(cmd) if a == "-map"]
+    assert maps == ["0:v", "1:a"]

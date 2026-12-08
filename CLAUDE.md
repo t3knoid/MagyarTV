@@ -42,12 +42,13 @@ src/magyartv/
   hls.py                      variant parsing, HMAC signing, playlist URI rewriting
   health.py                   stream up/down per channel: background playlist checks + what the proxy sees
   segcache.py                 proxy read-ahead: follows live playlists, prefetches + shares segments in memory
+  tuner.py                    HDHomeRun tuner streams: one ffmpeg per channel, stream copy to MPEG-TS on stdout
   playlist.py                 M3U rendering
   discover.py                 `magyartv discover`: find .m3u8 URLs, test them end to end, write channels.yaml entries
   epg/                        EPG store/refresh (__init__), native scrapers (mediaklikk.py), XMLTV parse/render (xmltv.py)
   recordings/                 Recorder (ffmpeg subprocesses, scheduler loop); schedule.py = pure time maths
   db.py                       SQLite wrapper; MIGRATIONS list is append-only
-  api/                        FastAPI routers: channels (+playlist/epg), stream (proxy), recordings; deps.py = state/auth/url helpers
+  api/                        FastAPI routers: channels (+playlist/epg), stream (proxy), recordings, hdhr (HDHomeRun emulation); deps.py = state/auth/url helpers
   main.py                     create_app(settings, background=True): lifespan wiring
   web/static/                 index.html, app.js, styles.css, sw.js, manifest, icons, vendor/hls.min.js
 tests/                        pytest; fixtures/ holds sample upstream pages and playlists

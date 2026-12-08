@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     health_check_minutes: float = 10
     health_check_timeout: float = 8.0
 
+    # HDHomeRun emulation (hdhr.py), so Plex/Emby/Jellyfin can add this server as a tuner.
+    # Each tuned channel runs one ffmpeg (stream copy to MPEG-TS); hdhr_tuners caps how many.
+    hdhr_enabled: bool = True
+    hdhr_name: str = "MagyarTV"
+    hdhr_device_id: str | None = None  # 8 hex digits; derived from the host name when unset
+    hdhr_tuners: int = 4
+
     # EPG
     epg_urls: list[str] = []  # XMLTV sources (.xml or .xml.gz)
     epg_refresh_hours: int = 6

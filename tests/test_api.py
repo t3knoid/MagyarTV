@@ -280,3 +280,28 @@ def test_auth_token(settings):
         assert r.status_code == 303 and r.headers["location"] == "/"
         assert c.get("/api/channels").status_code == 200  # cookie now set
         assert c.get("/login", params={"token": "wrong"}).status_code == 401
+
+
+def test_quality_single_variant(settings, tmp_path, respx_mock):
+    settings.channels_file = tmp_path / "channels.yaml"
+    settings.channels_file.write_text(
+        "channels:\n" + _direct("mt", "https://cdn.example.com/m1/index.m3u8"), encoding="utf-8"
+    )
+    respx_mock.get("https://cdn.example.com/m1/index.m3u8").respond(
+        200, text=fixture_text("master_audio.m3u8")
+    )
+    with TestClient(create_app(settings, background=False)) as c:
+        full = c.get("/stream/mt/index.m3u8").text
+        assert full.count("#EXT-X-STREAM-INF") == 3 and "SUBTITLES" in full
+
+        one = c.get("/stream/mt/index.m3u8?quality=720").text
+        assert one.count("#EXT-X-STREAM-INF") == 1 and "1280x720" in one
+        assert "TYPE=AUDIO" in one and "SUBTITLES" not in one
+        assert "/stream/mt/playlist?" in one  # still proxied and signed
+
+        assert c.get("/stream/mt/index.m3u8?quality=best").text.count("1920x1080") == 1
+        assert c.get("/stream/mt/index.m3u8?quality=hd").status_code == 400
+
+        m3u = c.get("/playlist.m3u?quality=best").text
+        assert "http://testserver/stream/mt/index.m3u8?quality=best" in m3u
+        assert c.get("/playlist.m3u?quality=0").status_code == 400

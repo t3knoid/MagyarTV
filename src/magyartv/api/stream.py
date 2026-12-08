@@ -15,7 +15,7 @@ from fastapi.responses import RedirectResponse, StreamingResponse
 from starlette.background import BackgroundTask
 
 from ..health import playlist_problem
-from ..hls import decode_url, rewrite_playlist
+from ..hls import decode_url, rewrite_playlist, single_variant
 from ..resolver import UnknownChannel
 from ..segcache import TooLarge, UpstreamError
 from ..sources import SourceError
@@ -46,7 +46,25 @@ def _verified(request: Request, channel_id: str, u: str, s: str) -> str:
     return url
 
 
-async def _proxy_playlist(request: Request, channel_id: str, url: str, headers: dict) -> Response:
+def parse_quality(value: str | None) -> tuple[bool, int | None]:
+    """``?quality=``: absent = every variant; ``best`` = the top one; ``720`` = the best up
+    to 720 lines. Returns (one variant only?, height cap)."""
+    if not value:
+        return False, None
+    if value == "best":
+        return True, None
+    if value.isdigit() and int(value) > 0:
+        return True, int(value)
+    raise HTTPException(400, "quality must be 'best' or a picture height such as 720")
+
+
+async def _proxy_playlist(
+    request: Request,
+    channel_id: str,
+    url: str,
+    headers: dict,
+    quality: tuple[bool, int | None] = (False, None),
+) -> Response:
     st = state(request)
     try:
         r = await st.client.get(url, headers=headers, follow_redirects=True)
@@ -63,8 +81,11 @@ async def _proxy_playlist(request: Request, channel_id: str, url: str, headers: 
     st.health.note_playlist(channel_id, r.text)
     if "#EXTINF" in r.text:  # a media playlist: read its new segments ahead of the player
         st.segments.watch(channel_id, url, headers, r.text, str(r.url))
+    text = r.text
+    if quality[0]:  # ffmpeg-based clients open every variant they're given
+        text = single_variant(text, str(r.url), quality[1]) or text
     body = rewrite_playlist(
-        r.text,
+        text,
         str(r.url),
         key=st.settings.signing_key,
         channel_id=channel_id,
@@ -75,11 +96,12 @@ async def _proxy_playlist(request: Request, channel_id: str, url: str, headers: 
 
 
 @router.get("/index.m3u8")
-async def index(channel_id: str, request: Request) -> Response:
+async def index(channel_id: str, request: Request, quality: str | None = None) -> Response:
+    picked = parse_quality(quality)
     st, stream = await _upstream(request, channel_id)
     if st.settings.proxy_mode == "never":
         return RedirectResponse(stream.url, status_code=302)
-    return await _proxy_playlist(request, channel_id, stream.url, stream.headers)
+    return await _proxy_playlist(request, channel_id, stream.url, stream.headers, picked)
 
 
 @router.get("/playlist")
@@ -90,6 +112,7 @@ async def sub_playlist(channel_id: str, u: str, s: str, request: Request) -> Res
 
 
 @router.get("/segment")
+@router.get("/segment.{ext}")  # the extension is only there for ffmpeg; the signed URL decides
 async def segment(channel_id: str, u: str, s: str, request: Request) -> Response:
     url = _verified(request, channel_id, u, s)  # check before touching upstream
     st, stream = await _upstream(request, channel_id)

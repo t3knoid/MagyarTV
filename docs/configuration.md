@@ -15,6 +15,10 @@ Settings come from environment variables prefixed `MAGYARTV_`, or a `.env` file 
 | `MAGYARTV_USER_AGENT` | desktop Chrome | User-Agent sent upstream. |
 | `MAGYARTV_HEALTH_CHECK_MINUTES` | `10` | How often to check that every enabled channel's stream is reachable (fetches the playlist only, no video). Drives the up/down dot in the web player. `0` turns the background checks off; the proxy still reports what it sees while people watch. |
 | `MAGYARTV_HEALTH_CHECK_TIMEOUT` | `8` | Seconds a channel gets to answer a check before it counts as down. |
+| `MAGYARTV_HDHR_ENABLED` | `true` | Act as an [HDHomeRun tuner](clients.md#plex-and-embyjellyfin-as-an-hdhomerun-tuner) for Plex, Emby and Jellyfin. |
+| `MAGYARTV_HDHR_TUNERS` | `4` | How many channels the tuner plays at once. Each runs one ffmpeg. |
+| `MAGYARTV_HDHR_NAME` | `MagyarTV` | Device name shown in Plex. |
+| `MAGYARTV_HDHR_DEVICE_ID` | from the host name | 8 hex digits identifying the tuner to Plex. Set it if the host name changes (e.g. a new container) so Plex keeps the same device. |
 | `MAGYARTV_EPG_URLS` | `[]` | Extra XMLTV URLs (`.xml` or `.xml.gz`), JSON list, for channels without a native guide. See [epg.md](epg.md). |
 | `MAGYARTV_EPG_REFRESH_HOURS` | `6` | How often to re-import the guide. |
 | `MAGYARTV_EPG_DAYS` | `3` | How many days ahead to fetch, keep and export. |
@@ -33,7 +37,7 @@ python -c "import secrets; print(secrets.token_urlsafe(24))"
 
 ## ffmpeg
 
-Recording runs ffmpeg (stream copy, no re-encode). Watching, the playlist and the guide work without it.
+Recording and the [HDHomeRun tuner](clients.md#plex-and-embyjellyfin-as-an-hdhomerun-tuner) run ffmpeg (stream copy, no re-encode). Watching, the playlist and the guide work without it; without it `/tuner/{id}` returns `503`.
 
 - **Docker:** already installed in the image. Nothing to do.
 - **Running from Python:** install it yourself, then either put it on `PATH` or set `MAGYARTV_FFMPEG_PATH` to the full path.

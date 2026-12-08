@@ -2,16 +2,16 @@
 <tv>
   <channel id="M1.hu"><display-name>M1</display-name></channel>
   <channel id="Other.hu"><display-name>Other</display-name></channel>
-  <program channel="M1.hu" start="20261207060000 +0100" stop="20261207070000 +0100">
+  <programme channel="M1.hu" start="20261207060000 +0100" stop="20261207070000 +0100">
     <title lang="en">Morning (en)</title>
     <title lang="hu">Ma reggel</title>
     <desc lang="hu">Reggeli magazin</desc>
     <category lang="hu">Hírek</category>
-  </program>
-  <program channel="M1.hu" start="20261207070000 +0100" stop="20261207080000 +0100">
+  </programme>
+  <programme channel="M1.hu" start="20261207070000 +0100" stop="20261207080000 +0100">
     <title>Híradó</title>
-  </program>
-  <program channel="Other.hu" start="20261207060000 +0100" stop="20261207070000 +0100">
+  </programme>
+  <programme channel="Other.hu" start="20261207060000 +0100" stop="20261207070000 +0100">
     <title>Ignored</title>
-  </program>
+  </programme>
 </tv>

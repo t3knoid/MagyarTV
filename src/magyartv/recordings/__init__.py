@@ -12,11 +12,29 @@ from pathlib import Path
 
 from ..config import Settings
 from ..db import Database
-from ..hls import best_variant, is_master, parse_variants
 from ..resolver import Resolver
 from .schedule import active_slot
 
 log = logging.getLogger(__name__)
+
+
+def ffmpeg_input(settings: Settings, urls: list[str], headers: dict[str, str]) -> list[str]:
+    """ffmpeg reading a channel (see ``Resolver.ffmpeg_inputs``) with the headers it needs,
+    up to and including the ``-map`` options: video, then audio.
+
+    Two URLs are a video variant and its separate audio rendition. ``-copyts`` keeps their
+    own timestamps, which come from the same clock; without it ffmpeg shifts each input to
+    start at zero and the sound drifts from the picture by up to a segment.
+    """
+    cmd = [settings.ffmpeg_path, "-hide_banner", "-loglevel", "warning", "-nostdin"]
+    for url in urls:
+        cmd += ["-user_agent", settings.user_agent]
+        if headers:
+            cmd += ["-headers", "".join(f"{k}: {v}\r\n" for k, v in headers.items())]
+        cmd += ["-i", url]
+    if len(urls) > 1:
+        return [*cmd, "-copyts", "-map", "0:v", "-map", "1:a"]
+    return [*cmd, "-map", "0:v?", "-map", "0:a?"]
 
 
 def _now() -> datetime:
@@ -90,33 +108,13 @@ class Recorder:
 
     # --- recording -------------------------------------------------------------------------
 
-    async def _record_url(self, channel_id: str) -> tuple[str, dict[str, str]]:
-        stream = await self.resolver.resolve(channel_id, force=True)
-        url = stream.url
-        try:
-            r = await self.resolver.client.get(url, headers=stream.headers)
-            if r.is_success and is_master(r.text):
-                best = best_variant(parse_variants(r.text, str(r.url)))
-                if best:
-                    url = best.url
-        except Exception as e:  # fall back to the master playlist
-            log.debug("variant selection failed for %s: %s", channel_id, e)
-        return url, stream.headers
-
-    def _ffmpeg_cmd(self, url: str, headers: dict[str, str], seconds: int, out: Path) -> list[str]:
-        cmd = [
-            self.settings.ffmpeg_path,
-            "-hide_banner",
-            "-loglevel",
-            "warning",
-            "-nostdin",
-            "-user_agent",
-            self.settings.user_agent,
+    def _ffmpeg_cmd(
+        self, urls: list[str], headers: dict[str, str], seconds: int, out: Path
+    ) -> list[str]:
+        return [
+            *ffmpeg_input(self.settings, urls, headers),
+            *["-t", str(seconds), "-c", "copy", "-f", "mpegts", str(out)],
         ]
-        if headers:
-            cmd += ["-headers", "".join(f"{k}: {v}\r\n" for k, v in headers.items())]
-        cmd += ["-i", url, "-t", str(seconds), "-map", "0", "-c", "copy", "-f", "mpegts", str(out)]
-        return cmd
 
     async def start(
         self, channel_id: str, seconds: int, title: str = "", schedule_id: int | None = None
@@ -141,9 +139,9 @@ class Recorder:
     async def _run(self, rec_id: int, channel_id: str, seconds: int, out: Path) -> None:
         status, error = "failed", None
         try:
-            url, headers = await self._record_url(channel_id)
+            urls, headers = await self.resolver.ffmpeg_inputs(channel_id, force=True)
             proc = await asyncio.create_subprocess_exec(
-                *self._ffmpeg_cmd(url, headers, seconds, out),
+                *self._ffmpeg_cmd(urls, headers, seconds, out),
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.PIPE,
             )
