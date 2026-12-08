@@ -92,7 +92,7 @@ See [docs/clients.md](docs/clients.md) for step-by-step setup.
 ## Documentation
 
 - [Configuration](docs/configuration.md): environment variables and `channels.yaml`
-- [Deployment](docs/deployment.md): Docker, Proxmox LXC/VM, reverse proxy, VPN
+- [Deployment](docs/deployment.md): Docker, native Ubuntu with systemd, Proxmox LXC, reverse proxy, VPN
 - [IPTV clients](docs/clients.md): TiviMate, Kodi, Jellyfin, Plex, VLC, iOS/Android
 - [Program guide](docs/epg.md): getting XMLTV data in
 - [Sources](docs/sources.md): how stream URLs are found, and fixing one that broke
