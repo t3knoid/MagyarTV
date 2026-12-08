@@ -73,7 +73,7 @@ If `Activate.ps1` is blocked, run `Set-ExecutionPolicy -Scope CurrentUser Remote
 | Plex | Live TV & DVR → add `<server>:8000` (or `<server>:8000/hdhr/<token>`) as an HDHomeRun tuner, guide `/epg.xml` |
 | Jellyfin / Emby | Live TV → M3U tuner + XMLTV guide |
 | Smart-TV browser | Open the web UI; arrow keys, OK and Back work |
-| Chromecast / AirPlay | Cast from the web player on your phone (AirPlay works now, Chromecast is planned) |
+| Chromecast / AirPlay | Cast from the web player on your phone (Chromecast needs Chrome and the web UI over HTTPS) |
 
 See [docs/clients.md](docs/clients.md) for step-by-step setup.
 

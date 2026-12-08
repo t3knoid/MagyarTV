@@ -12,7 +12,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
@@ -139,6 +139,40 @@ def create_app(settings: Settings | None = None, *, background: bool = True) -> 
         target = next if next.startswith("/") and not next.startswith("//") else "/"
         resp = RedirectResponse(target, status_code=303)
         resp.set_cookie(COOKIE, token, httponly=True, samesite="lax", max_age=60 * 60 * 24 * 365)
+        return resp
+
+    @app.middleware("http")
+    async def revalidate_app_files(request: Request, call_next):
+        """Make browsers check the web app's files with the server on every load.
+
+        Without Cache-Control they guess a freshness time from Last-Modified and keep
+        serving an old app.js after an update (the service worker's network-first fetch
+        goes through that cache too). With no-cache an unchanged file costs a 304.
+        """
+        resp = await call_next(request)
+        path = request.url.path
+        if path in ("/", "/sw.js") or path.startswith("/static/"):
+            resp.headers.setdefault("Cache-Control", "no-cache")
+        return resp
+
+    @app.middleware("http")
+    async def stream_cors(request: Request, call_next):
+        """Let a Chromecast (or any web player on another origin) read /stream/.
+
+        Cast receivers are web pages on Google's origin that fetch playlists and segments
+        themselves. No cookies are involved ("*" can't carry them), so this exposes nothing
+        a request with the token in its URL couldn't already get.
+        """
+        if not request.url.path.startswith("/stream/"):
+            return await call_next(request)
+        if request.method == "OPTIONS":  # preflight, e.g. for a Range header
+            resp = Response(status_code=204)
+        else:
+            resp = await call_next(request)
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        resp.headers["Access-Control-Allow-Methods"] = "GET, HEAD, OPTIONS"
+        resp.headers["Access-Control-Allow-Headers"] = "Range"
+        resp.headers["Access-Control-Expose-Headers"] = "Content-Length, Content-Range"
         return resp
 
     app.include_router(channels_api.router)

@@ -305,3 +305,60 @@ def test_quality_single_variant(settings, tmp_path, respx_mock):
         m3u = c.get("/playlist.m3u?quality=best").text
         assert "http://testserver/stream/mt/index.m3u8?quality=best" in m3u
         assert c.get("/playlist.m3u?quality=0").status_code == 400
+
+
+def test_cast_info(settings, tmp_path):
+    settings.channels_file = tmp_path / "channels.yaml"
+    settings.channels_file.write_text(
+        "channels:\n" + _direct("c1", "https://c.hu/live.m3u8"), encoding="utf-8"
+    )
+    with TestClient(create_app(settings, background=False)) as c:
+        info = c.get("/api/channels/c1/cast").json()
+        assert info["url"] == "http://testserver/stream/c1/index.m3u8"
+        assert info["content_type"] == "application/x-mpegURL"
+        assert info["title"] == "C1"
+        assert c.get("/api/channels/nope/cast").status_code == 404
+
+    # A Chromecast has no cookie: with an access token the URL must carry it.
+    settings.access_token = "secret"
+    with TestClient(create_app(settings, background=False)) as c:
+        assert c.get("/api/channels/c1/cast").status_code == 401
+        c.cookies.set("magyartv_token", "secret")
+        url = c.get("/api/channels/c1/cast").json()["url"]
+        assert url == "http://testserver/stream/c1/index.m3u8?token=secret"
+
+
+def test_stream_cors_for_cast_receivers(settings, tmp_path, respx_mock):
+    settings.channels_file = tmp_path / "channels.yaml"
+    settings.channels_file.write_text(
+        "channels:\n" + _direct("c1", "https://c.hu/live.m3u8"), encoding="utf-8"
+    )
+    respx_mock.get("https://c.hu/live.m3u8").respond(
+        200, text="#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\ns1.ts\n"
+    )
+    settings.access_token = "secret"
+    with TestClient(create_app(settings, background=False)) as c:
+        r = c.get("/stream/c1/index.m3u8?token=secret")
+        assert r.status_code == 200
+        assert r.headers["access-control-allow-origin"] == "*"
+        # Preflight answers without the token and returns nothing.
+        preflight = {"Origin": "https://x", "Access-Control-Request-Headers": "range"}
+        pre = c.options("/stream/c1/segment.ts", headers=preflight)
+        assert pre.status_code == 204 and pre.content == b""
+        assert "Range" in pre.headers["access-control-allow-headers"]
+        # Errors still carry the header, so the receiver can see them, and auth still applies.
+        assert c.get("/stream/c1/index.m3u8").status_code == 401
+        assert c.get("/stream/c1/index.m3u8").headers["access-control-allow-origin"] == "*"
+        # Other routes stay same-origin.
+        assert "access-control-allow-origin" not in c.get("/healthz").headers
+
+
+def test_app_files_revalidate(client):
+    # Browsers must not keep running an old app.js after the server is updated.
+    for path in ("/", "/sw.js", "/static/app.js", "/static/styles.css"):
+        r = client.get(path)
+        assert r.status_code == 200, path
+        assert r.headers["cache-control"] == "no-cache", path
+    etag = client.get("/static/app.js").headers["etag"]
+    assert client.get("/static/app.js", headers={"If-None-Match": etag}).status_code == 304
+    assert "cache-control" not in client.get("/api/channels").headers

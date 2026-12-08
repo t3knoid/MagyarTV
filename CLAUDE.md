@@ -73,4 +73,4 @@ docs/                         user and developer docs
 - Some channels are geo-blocked outside Hungary. Disable them with `enabled: false` and a `geo_note` rather than deleting them.
 - Guide: MTVA channels use `guide: {source: mediaklikk, id: N}` (native scraper, ids in docs/epg.md). `epg_id` is only for external XMLTV feeds. Guide scrapers register in `epg.GUIDE_SOURCES` and must return `Program`s with UTC times; `EPG.replace_channel` replaces anything still running when the new data starts.
 - mafab.hu blocks automated access; tv.animare.hu is gone. Don't target either.
-- Bump `CACHE` in `sw.js` only if you change the list of shell files; the worker is network-first.
+- Bump `CACHE` in `sw.js` only if you change the list of shell files; the worker is network-first, and `/`, `/sw.js` and `/static/` are served with `Cache-Control: no-cache` so browsers revalidate them (an old `app.js` otherwise lingers in the HTTP cache).

@@ -17,6 +17,7 @@ const STRINGS = {
     noSchedules: "Nincs ütemezés.", noRecordings: "Nincs felvétel.", del: "Törlés",
     cancel: "Leállítás", download: "Letöltés", nextRun: "Következő",
     recStarted: "Felvétel elindult", streamError: "Az adás nem érhető el. Újrapróbálom…",
+    cast: "Kivetítés", castingTo: "Lejátszás itt:", castError: "A kivetítés nem sikerült",
     noFfmpeg: "A felvételhez ffmpeg kell. Telepítsd, és tedd a PATH-ra, vagy állítsd be a MAGYARTV_FFMPEG_PATH változót, majd indítsd újra a szervert.",
     days7: ["H", "K", "Sze", "Cs", "P", "Szo", "V"],
   },
@@ -31,6 +32,7 @@ const STRINGS = {
     noSchedules: "No schedules.", noRecordings: "No recordings.", del: "Delete",
     cancel: "Stop", download: "Download", nextRun: "Next",
     recStarted: "Recording started", streamError: "Stream unavailable. Retrying…",
+    cast: "Cast", castingTo: "Playing on", castError: "Casting failed",
     noFfmpeg: "Recording needs ffmpeg. Install it and put it on PATH, or set MAGYARTV_FFMPEG_PATH, then restart the server.",
     days7: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
   },
@@ -309,7 +311,8 @@ function play(i) {
   player.hidden = false;
   updateOsd();
   wake();
-  attach(ch.stream);
+  if (castSession) castChannel(ch); // the TV switches channel; nothing plays here
+  else attach(ch.stream);
   $("#btn-back").focus();
   history.pushState({ playing: ch.id }, "", `#play/${ch.id}`);
 }
@@ -338,7 +341,7 @@ function attach(src) {
 
 function scheduleRetry() {
   const ch = channels[current];
-  if (!ch) return;
+  if (!ch || castSession) return;
   $("#player-error").textContent = t("streamError");
   clearTimeout(retryTimer);
   retryTimer = setTimeout(async () => {
@@ -395,6 +398,75 @@ $("#btn-rec").addEventListener("click", async () => {
 });
 
 window.addEventListener("popstate", () => { if (!player.hidden) closePlayer(); });
+
+// ---------------------------------------------------------------------------- Chromecast
+// Google's Cast SDK works only in Chrome-based browsers on a secure page (HTTPS or
+// localhost), so it is loaded only there and other browsers never contact Google. The
+// Chromecast fetches the stream itself, so it gets an absolute URL (with the access
+// token, if the server has one) from /api/channels/{id}/cast.
+let castSession = null;
+const castBtn = $("#btn-cast");
+
+if (window.chrome && window.isSecureContext) {
+  window.__onGCastApiAvailable = (ok) => { if (ok) initCast(); };
+  const sdk = document.createElement("script");
+  sdk.src = "https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1";
+  sdk.async = true;
+  document.head.append(sdk);
+}
+
+function initCast() {
+  const ctx = cast.framework.CastContext.getInstance();
+  ctx.setOptions({
+    receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+    autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED,
+  });
+  const showButton = () => {
+    castBtn.hidden = ctx.getCastState() === cast.framework.CastState.NO_DEVICES_AVAILABLE;
+  };
+  ctx.addEventListener(cast.framework.CastContextEventType.CAST_STATE_CHANGED, showButton);
+  showButton();
+  ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (e) => {
+    const S = cast.framework.SessionState;
+    if (e.sessionState === S.SESSION_STARTED || e.sessionState === S.SESSION_RESUMED) {
+      castSession = ctx.getCurrentSession();
+      castBtn.classList.add("casting");
+      if (current >= 0) castChannel(channels[current]);
+    } else if (e.sessionState === S.SESSION_ENDED) {
+      castSession = null;
+      castBtn.classList.remove("casting");
+      $("#player-error").textContent = "";
+      if (current >= 0) attach(channels[current].stream); // back to playing here
+    }
+  });
+  castBtn.addEventListener("click", () => {
+    if (castSession) ctx.endCurrentSession(true);
+    else ctx.requestSession().catch(() => {}); // closing the device picker rejects
+  });
+}
+
+async function castChannel(ch) {
+  stopPlayback();
+  const msg = $("#player-error");
+  try {
+    const info = await api(`/api/channels/${ch.id}/cast`);
+    const media = new chrome.cast.media.MediaInfo(info.url, info.content_type);
+    media.streamType = chrome.cast.media.StreamType.LIVE;
+    media.hlsSegmentFormat = chrome.cast.media.HlsSegmentFormat.TS;
+    media.hlsVideoSegmentFormat = chrome.cast.media.HlsVideoSegmentFormat.TS;
+    const meta = new chrome.cast.media.GenericMediaMetadata();
+    meta.title = ch.now?.title || ch.name;
+    meta.subtitle = ch.name;
+    if (info.logo) meta.images = [new chrome.cast.Image(info.logo)];
+    media.metadata = meta;
+    const req = new chrome.cast.media.LoadRequest(media);
+    req.autoplay = true;
+    await castSession.loadMedia(req);
+    if (channels[current] === ch) msg.textContent = `${t("castingTo")} ${castSession.getCastDevice().friendlyName}`;
+  } catch (e) {
+    msg.textContent = `${t("castError")}: ${e?.description || e?.code || e?.message || e}`;
+  }
+}
 
 // ---------------------------------------------------------------------------- spatial navigation
 const KEY = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };

@@ -93,6 +93,26 @@ async def refresh_channel(channel_id: str, request: Request) -> dict:
     return {"id": channel_id, "upstream": stream.url}
 
 
+@router.get("/api/channels/{channel_id}/cast")
+async def cast_info(channel_id: str, request: Request) -> dict:
+    """What a Chromecast needs to play the channel: an absolute stream URL it can fetch.
+
+    The receiver fetches the stream itself and has no cookie, so when the server has an
+    access token the URL carries it (the caller is already signed in, so has it anyway).
+    """
+    st = state(request)
+    ch = st.registry.get(channel_id)
+    if ch is None:
+        raise HTTPException(404, "unknown channel")
+    token = st.settings.access_token
+    return {
+        "url": absolute(request, f"/stream/{ch.id}/index.m3u8", {"token": token} if token else {}),
+        "content_type": "application/x-mpegURL",
+        "title": ch.name,
+        "logo": logo_url(request, ch),
+    }
+
+
 @router.get("/playlist.m3u")
 async def playlist(request: Request, quality: str | None = None) -> Response:
     """``?quality=best`` or ``?quality=720`` makes every stream offer a single quality, for

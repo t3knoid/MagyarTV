@@ -38,6 +38,10 @@ Unsigned or tampered `u`/`s` → `403`. Unknown channel → `404`. Upstream fail
 
 `health` says whether the stream was reachable at the last check: `status` is `ok`, `down` (with the reason in `detail`) or `unknown` (not checked yet). See [architecture.md](architecture.md#stream-availability).
 
+`GET /api/channels/{id}/cast`: what the web player sends a Chromecast. → `{"url": "https://host/stream/m1/index.m3u8?token=…", "content_type": "application/x-mpegURL", "title": "M1", "logo": "…"}`. The URL is absolute and, when an access token is set, carries it, because the Chromecast fetches the stream itself and has no cookie.
+
+`/stream/…` responses carry `Access-Control-Allow-Origin: *` (and answer `OPTIONS` preflights), so cast receivers on Google's origin can read them. No cookies are sent cross-origin; the token still has to be in the URL.
+
 `POST /api/channels/{id}/check`: check that channel now. → `{"id": "atv", "status": "down", "detail": "no answer within 8 s", "checked_at": "…"}`
 
 `POST /api/channels/reload`: re-read `channels.yaml` without restarting. → `{"channels": 7, "added": ["max4"], "removed": [], "changed": ["m1"]}` (`channels` counts enabled channels). If the file is missing or invalid → `400` with the reason, and the old channels stay. Sending `SIGHUP` to the process does the same thing. See [configuration.md](configuration.md#reloading-without-a-restart).

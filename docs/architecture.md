@@ -26,6 +26,8 @@
 
 Because everything is same-origin, the browser never needs CORS from the broadcaster and never has to send a Referer it isn't allowed to set.
 
+Casting is the exception: a Chromecast runs Google's receiver page, which fetches `/stream/…` from its own origin. So `/stream/` responses allow any origin (without credentials), and the web player asks `/api/channels/{id}/cast` for an absolute URL that carries the access token. The Cast library is loaded only in Chrome on a secure page, the only place it works.
+
 ## Why a proxy
 
 The mediaklikk CDN URLs are signed and time-limited, want a specific Referer, and don't send CORS headers. IPTV apps can usually cope (Kodi and VLC can send headers), but browsers can't. `MAGYARTV_PROXY_MODE=never` turns the proxy off and redirects to upstream, which suits a setup that only uses IPTV apps on a weak server.

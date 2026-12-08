@@ -16,6 +16,10 @@ Open `http://SERVER/`. If a token is set, enter it once.
 - **Availability:** the dot on each tile is green when the stream answered at the last check (every 10 minutes), red when it didn't (hover for the reason), grey before the first check. Red channels are dimmed; clicking one re-checks it and only plays it if it's back. The *Available only* button above the grid hides the red ones (grey, not yet checked, stay visible); it works together with the categories, the browser remembers it, and hidden channels come back within a minute of turning green.
 - **HD:** channels of 720p or more get an *HD* tag on the tile and in the player. Streams that don't state their resolution get it once you've watched them in that browser.
 - **Categories:** if channels have a `group` in `channels.yaml`, buttons above the grid filter by category, and channel up/down stays inside it.
+- **Chromecast / Google TV:** in Chrome (Android or desktop), a *Cast* button appears in the player when a Chromecast is on the network. Press it, pick the TV, and the channel plays there; channel up/down then switches the TV, and pressing *Cast* again stops casting and plays on the phone again. Requirements:
+  - **HTTPS.** Chrome only offers casting on secure pages, so open the web UI through your HTTPS reverse proxy (see [deployment.md](deployment.md#access-from-outside-the-house)), not `http://192.168…`. The certificate must be a real one (e.g. Let's Encrypt); the Chromecast refuses self-signed ones.
+  - **The Chromecast must reach the address you're using.** It fetches the stream itself from the same host name the browser used, so that name has to resolve on your network.
+  - The page loads Google's Cast library from `gstatic.com`, only in Chrome-based browsers on HTTPS. With an access token set, the stream URL sent to the TV contains it.
 - **TV browser / keyboard:** arrow keys move between channels, Enter plays, Back/Esc returns. While watching, Up/Down (after the overlay hides) or Channel +/− switch channels, and F toggles full screen.
 
 Installing as an app needs HTTPS when you're not on `localhost`; see [deployment.md](deployment.md#access-from-outside-the-house).
