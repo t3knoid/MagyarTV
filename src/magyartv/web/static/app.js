@@ -17,7 +17,7 @@ const STRINGS = {
     noSchedules: "Nincs ütemezés.", noRecordings: "Nincs felvétel.", del: "Törlés",
     cancel: "Leállítás", download: "Letöltés", nextRun: "Következő",
     recStarted: "Felvétel elindult", streamError: "Az adás nem érhető el. Újrapróbálom…",
-    cast: "Kivetítés", castingTo: "Lejátszás itt:", castError: "A kivetítés nem sikerült",
+    cast: "Kivetítés", castHere: "Lejátszás itt", castingTo: "Lejátszás ezen:", castError: "A kivetítés nem sikerült",
     noFfmpeg: "A felvételhez ffmpeg kell. Telepítsd, és tedd a PATH-ra, vagy állítsd be a MAGYARTV_FFMPEG_PATH változót, majd indítsd újra a szervert.",
     days7: ["H", "K", "Sze", "Cs", "P", "Szo", "V"],
   },
@@ -32,7 +32,7 @@ const STRINGS = {
     noSchedules: "No schedules.", noRecordings: "No recordings.", del: "Delete",
     cancel: "Stop", download: "Download", nextRun: "Next",
     recStarted: "Recording started", streamError: "Stream unavailable. Retrying…",
-    cast: "Cast", castingTo: "Playing on", castError: "Casting failed",
+    cast: "Cast", castHere: "Play here", castingTo: "Playing on", castError: "Casting failed",
     noFfmpeg: "Recording needs ffmpeg. Install it and put it on PATH, or set MAGYARTV_FFMPEG_PATH, then restart the server.",
     days7: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
   },
@@ -431,10 +431,15 @@ function initCast() {
     if (e.sessionState === S.SESSION_STARTED || e.sessionState === S.SESSION_RESUMED) {
       castSession = ctx.getCurrentSession();
       castBtn.classList.add("casting");
+      // While casting, the button brings playback back to this device.
+      castBtn.textContent = t("castHere");
+      castBtn.title = `${t("castingTo")} ${castSession.getCastDevice().friendlyName}`;
       if (current >= 0) castChannel(channels[current]);
     } else if (e.sessionState === S.SESSION_ENDED) {
       castSession = null;
       castBtn.classList.remove("casting");
+      castBtn.textContent = t("cast");
+      castBtn.title = "Chromecast";
       $("#player-error").textContent = "";
       if (current >= 0) attach(channels[current].stream); // back to playing here
     }
